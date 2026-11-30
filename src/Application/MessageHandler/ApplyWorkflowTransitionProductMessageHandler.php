@@ -17,7 +17,6 @@ use Sulu\Content\Application\WorkflowTransitionRequest\ActiveWorkflowTransitionR
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
-use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestPlaceEnum;
 use Sulu\Content\Infrastructure\Doctrine\DimensionContentQueryEnhancer;
 use Sulu\Product\Application\Message\ApplyWorkflowTransitionProductMessage;
 use Sulu\Product\Application\Workflow\ProductVariantUnpublisher;
@@ -71,7 +70,7 @@ final class ApplyWorkflowTransitionProductMessageHandler
         }
 
         // The publish closes the request, so it is looked up before and read again afterwards.
-        $request = WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH === $transitionName
+        $workflowTransitionRequest = WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH === $transitionName
             ? $this->activeWorkflowTransitionRequestProvider?->find(ProductInterface::RESOURCE_KEY, (string) $product->getUuid(), $locale)
             : null;
 
@@ -81,7 +80,7 @@ final class ApplyWorkflowTransitionProductMessageHandler
             $product,
             $transitionName,
             $locale,
-            WorkflowTransitionRequestPlaceEnum::BYPASSED === $request?->getPlace(),
+            $workflowTransitionRequest,
         ));
 
         // publishing the product leaves its variants as they are
