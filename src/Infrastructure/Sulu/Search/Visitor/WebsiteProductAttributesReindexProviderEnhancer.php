@@ -176,6 +176,7 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                     $display = [] !== $names ? \implode(', ', $names) : null;
                     break;
                 case AttributeInterface::TYPE_TEXT:
+                case AttributeInterface::TYPE_TEXT_AREA:
                     $display = $valueRow['text'];
                     break;
                 case AttributeInterface::TYPE_BOOLEAN:

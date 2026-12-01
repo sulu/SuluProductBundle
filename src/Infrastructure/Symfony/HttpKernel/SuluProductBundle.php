@@ -32,6 +32,7 @@ use Sulu\Product\Application\AttributeType\MultiOptionsAttributeType;
 use Sulu\Product\Application\AttributeType\NumberAttributeType;
 use Sulu\Product\Application\AttributeType\OptionsAttributeType;
 use Sulu\Product\Application\AttributeType\RangeAttributeType;
+use Sulu\Product\Application\AttributeType\TextAreaAttributeType;
 use Sulu\Product\Application\AttributeType\TextAttributeType;
 use Sulu\Product\Application\Mapper\AttributeMapper;
 use Sulu\Product\Application\Mapper\AttributeMapperInterface;
@@ -554,6 +555,13 @@ final class SuluProductBundle extends AbstractBundle
 
         $services->set('sulu_product.attribute_type_text')
             ->class(TextAttributeType::class)
+            ->args([
+                new Reference('sulu_product.attribute_display_formatter'),
+            ])
+            ->tag('sulu_product.attribute_type');
+
+        $services->set('sulu_product.attribute_type_text_area')
+            ->class(TextAreaAttributeType::class)
             ->args([
                 new Reference('sulu_product.attribute_display_formatter'),
             ])

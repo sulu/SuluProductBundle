@@ -37,7 +37,7 @@ class AttributeDetailsMetadataTest extends SuluTestCase
         $metadata = \json_decode((string) $client->getResponse()->getContent(), true);
 
         self::assertSame(
-            'type == "number" || type == "text" || type == "date" || type == "range"',
+            'type == "number" || type == "text" || type == "text_area" || type == "date" || type == "range"',
             $metadata['form']['config/displayFormat']['visibleCondition'] ?? null,
         );
     }

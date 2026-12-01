@@ -30,6 +30,7 @@ final class ProductAttributeFragmentLoader implements FormMetadataLoaderInterfac
     private const FIELD_TYPES = [
         'number' => 'number',
         'text' => 'text_line',
+        'text_area' => 'text_area',
         'date' => 'date',
         'options' => 'single_select',
         'multi_options' => 'select',

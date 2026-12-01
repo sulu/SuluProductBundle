@@ -170,7 +170,7 @@ class AttributeValueConverter implements AttributeValueConverterInterface
         return match ($type) {
             'number' => $row->getNumber(),
             'date' => null === $row->getNumber() ? null : (new \DateTimeImmutable('@' . (int) $row->getNumber()))->format(self::DATE_FORMAT),
-            'text_line' => $row->getText(),
+            'text_line', 'text_area' => $row->getText(),
             'single_select' => AttributeInterface::TYPE_BOOLEAN === $attribute->getType()
                 ? $this->readBoolean($row->getNumber())
                 : $row->getAttributeOptionKey(),
@@ -196,7 +196,7 @@ class AttributeValueConverter implements AttributeValueConverterInterface
         return [$name => match ($type) {
             'number' => ['number' => $this->toNumber($raw)],
             'date' => ['number' => $this->toTimestamp($raw)],
-            'text_line' => ['text' => $this->toText($raw)],
+            'text_line', 'text_area' => ['text' => $this->toText($raw)],
             'single_select' => AttributeInterface::TYPE_BOOLEAN === $attribute->getType()
                 ? ['number' => $this->toBooleanNumber($raw)]
                 : ['option' => $this->toOption($attribute, $raw)],

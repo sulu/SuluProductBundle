@@ -51,6 +51,7 @@ class AttributeValueConverterTest extends TestCase
         AttributeInterface::TYPE_NUMBER => ['value' => 'number'],
         AttributeInterface::TYPE_DATE => ['value' => 'date'],
         AttributeInterface::TYPE_TEXT => ['value' => 'text_line'],
+        AttributeInterface::TYPE_TEXT_AREA => ['value' => 'text_area'],
         AttributeInterface::TYPE_OPTIONS => ['value' => 'single_select'],
         AttributeInterface::TYPE_BOOLEAN => ['value' => 'single_select'],
         self::MULTI_SELECT => ['value' => 'select'],
@@ -135,6 +136,8 @@ class AttributeValueConverterTest extends TestCase
         yield 'date without a value' => [AttributeInterface::TYPE_DATE, [], null];
         yield 'text' => [AttributeInterface::TYPE_TEXT, ['text' => 'hello'], 'hello'];
         yield 'text without a value' => [AttributeInterface::TYPE_TEXT, [], null];
+        yield 'text area keeps its line breaks' => [AttributeInterface::TYPE_TEXT_AREA, ['text' => "one\ntwo"], "one\ntwo"];
+        yield 'text area without a value' => [AttributeInterface::TYPE_TEXT_AREA, [], null];
         yield 'option' => [AttributeInterface::TYPE_OPTIONS, ['option' => 'red'], 'red'];
         yield 'option without a value' => [AttributeInterface::TYPE_OPTIONS, [], null];
         yield 'boolean true' => [AttributeInterface::TYPE_BOOLEAN, ['number' => 1.0], 'true'];
@@ -328,6 +331,7 @@ class AttributeValueConverterTest extends TestCase
         yield 'date' => [AttributeInterface::TYPE_DATE, '2024-02-29', ['value' => self::columns(number: $timestamp)]];
         yield 'text' => [AttributeInterface::TYPE_TEXT, 'hello', ['value' => self::columns(text: 'hello')]];
         yield 'text zero is a value' => [AttributeInterface::TYPE_TEXT, '0', ['value' => self::columns(text: '0')]];
+        yield 'text area' => [AttributeInterface::TYPE_TEXT_AREA, "one\ntwo", ['value' => self::columns(text: "one\ntwo")]];
         yield 'option' => [AttributeInterface::TYPE_OPTIONS, 'green', ['value' => self::columns(option: 'green')]];
         yield 'boolean string true' => [AttributeInterface::TYPE_BOOLEAN, 'true', ['value' => self::columns(number: 1.0)]];
         yield 'boolean string false' => [AttributeInterface::TYPE_BOOLEAN, 'false', ['value' => self::columns(number: 0.0)]];
