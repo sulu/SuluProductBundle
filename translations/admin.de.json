@@ -24,6 +24,7 @@
     "sulu_product.type": "Typ",
     "sulu_product.type_number": "Zahl",
     "sulu_product.type_text": "Text",
+    "sulu_product.type_text_area": "Textbereich",
     "sulu_product.type_options": "Optionen",
     "sulu_product.type_date": "Datum",
     "sulu_product.type_boolean": "Ja/Nein",

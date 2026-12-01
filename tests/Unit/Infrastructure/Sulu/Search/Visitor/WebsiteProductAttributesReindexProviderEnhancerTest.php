@@ -211,6 +211,17 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
         $this->assertSame(['Resistance: 5 Ω'], $document['content']);
     }
 
+    public function testATextAreaAddsItsLabelAndTextToTheContent(): void
+    {
+        $document = $this->enhanceDocument(
+            [['text' => "Line one\nLine two"] + $this->valueRow('area-1', 'value', null)],
+            [['uuid' => 'area-1', 'key' => 'note', 'type' => AttributeInterface::TYPE_TEXT_AREA, 'filterable' => false, 'config' => [], 'defaultLocale' => null]],
+            [['attributeUuid' => 'area-1', 'locale' => 'en', 'name' => 'Note']],
+        );
+
+        $this->assertSame(["Note: Line one\nLine two"], $document['content']);
+    }
+
     /**
      * @return array{productId: string, locale: string|null, attributeUuid: string, valueKey: string, optionKey: string|null, number: float|null, text: string|null, mode: ProductFamilyAttributeModeEnum|null}
      */

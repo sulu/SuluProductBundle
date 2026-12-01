@@ -186,7 +186,8 @@ whose fields are the values of the attribute. One field named `value` gives a pl
 field of its fragment and is stored in one row per selected option.
 
 A field's type decides how it is stored: `number`, `date` (a timestamp, the admin API has `Y-m-d`),
-`text_line`, `single_select` (a boolean attribute stores 1 or 0) and `select`. A field type of your
+`text_line`, `text_area` (both a text, the area keeps line breaks), `single_select` (a boolean
+attribute stores 1 or 0) and `select`. A field type of your
 own is read and written by a converter extending `AttributeValueConverter` (override
 `normalizeField` and `denormalizeField`), registered as the service
 `sulu_product.attribute_value_converter`; code depends on `AttributeValueConverterInterface`.
