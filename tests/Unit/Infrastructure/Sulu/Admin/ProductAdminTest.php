@@ -334,14 +334,12 @@ class ProductAdminTest extends TestCase
         $this->assertSame('product_variants', $addTabs->getOption('resourceKey'));
         $this->assertSame(ProductAdmin::EDIT_TABS_VIEW . '.variants', $addTabs->getOption('backView'));
         $this->assertSame(['productId' => 'id'], $addTabs->getOption('routerAttributesToBackView'));
-        $this->assertNull($addTabs->getOption('routerAttributesToResourceRequest'));
 
         $editTabs = $viewCollection->get(ProductAdmin::VARIANT_EDIT_TABS_VIEW)->getView();
         $this->assertSame('/:locale/products/:productId/variants/:id', $editTabs->getPath());
         $this->assertSame('product_variants', $editTabs->getOption('resourceKey'));
         $this->assertSame(ProductAdmin::EDIT_TABS_VIEW . '.variants', $editTabs->getOption('backView'));
         $this->assertSame(['productId' => 'id'], $editTabs->getOption('routerAttributesToBackView'));
-        $this->assertSame(['productId' => 'parentId'], $editTabs->getOption('routerAttributesToResourceRequest'));
     }
 
     public function testConfigureViewsAddsVariantAddForm(): void

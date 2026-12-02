@@ -272,8 +272,7 @@ class ProductAdmin extends Admin
                 ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
                 ->addLocales($locales)
                 ->setBackView($variantsView)
-                ->addRouterAttributesToBackView(['productId' => 'id'])
-                ->addRouterAttributesToResourceRequest(['productId' => 'parentId']),
+                ->addRouterAttributesToBackView(['productId' => 'id']),
         );
 
         $viewCollection->add(
