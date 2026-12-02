@@ -1210,6 +1210,7 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_core.doctrine_rest_helper'),
                 new Reference('sulu_product.product_attribute_value_repository'),
                 new Reference('sulu_product.attribute_value_converter'),
+                new Reference('sulu_security.security_checker'),
             ])
             ->tag('sulu.context', ['context' => 'admin']);
 
