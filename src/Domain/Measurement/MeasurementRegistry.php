@@ -104,6 +104,10 @@ final class MeasurementRegistry
             'TORR' => 'Torr',
             'MMHG' => 'mmHg',
         ],
+        'proportion' => [
+            'PERCENT' => '%',
+            'PARTS_PER_MILLION' => 'ppm',
+        ],
         'resistance' => [
             'MILLIOHM' => 'mΩ',
             'OHM' => 'Ω',

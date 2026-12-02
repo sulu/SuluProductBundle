@@ -55,7 +55,7 @@ class MeasurementRegistryTest extends TestCase
         $keys = $this->familyKeys((new MeasurementRegistry())->getFamilies());
 
         foreach (['area', 'binary', 'decibel', 'duration', 'electric_charge', 'energy',
-            'frequency', 'intensity', 'length', 'power', 'pressure', 'resistance',
+            'frequency', 'intensity', 'length', 'power', 'pressure', 'proportion', 'resistance',
             'speed', 'temperature', 'voltage', 'volume', 'weight'] as $key) {
             $this->assertContains($key, $keys, "Missing family: $key");
         }
@@ -185,6 +185,8 @@ class MeasurementRegistryTest extends TestCase
             'intensity AMPERE' => ['intensity', 'AMPERE', 'A'],
             'power KILOWATT' => ['power', 'KILOWATT', 'kW'],
             'pressure BAR' => ['pressure', 'BAR', 'bar'],
+            'proportion PERCENT' => ['proportion', 'PERCENT', '%'],
+            'proportion PARTS_PER_MILLION' => ['proportion', 'PARTS_PER_MILLION', 'ppm'],
             'resistance OHM' => ['resistance', 'OHM', 'Ω'],
             'speed KILOMETER_PER_HOUR' => ['speed', 'KILOMETER_PER_HOUR', 'km/h'],
             'temperature CELSIUS' => ['temperature', 'CELSIUS', '°C'],
