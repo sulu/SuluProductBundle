@@ -250,7 +250,7 @@ class ProductAdmin extends Admin
                 ->setTabOrder(20)
                 ->setTabCondition(\sprintf("type == '%s'", ProductInterface::TYPE_PRODUCT_WITH_VARIANTS))
                 ->addRouterAttributesToListRequest(['id' => 'parentId'])
-                ->addRouterAttributesToOverlayView(['id' => 'productId'])
+                ->addRouterAttributesToOverlayFormRequest(['id' => 'productId'])
                 ->setAddOverlayView(static::VARIANT_ADD_TABS_VIEW)
                 ->setEditOverlayView(static::VARIANT_EDIT_TABS_VIEW)
                 ->addToolbarActions($this->getVariantListToolbarActions())

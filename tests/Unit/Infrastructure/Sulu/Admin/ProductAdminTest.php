@@ -319,7 +319,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame('product_variants', $view->getOption('listKey'));
         $this->assertSame("type == 'product_with_variants'", $view->getOption('tabCondition'));
         $this->assertSame(['id' => 'parentId'], $view->getOption('routerAttributesToListRequest'));
-        $this->assertSame(['id' => 'productId'], $view->getOption('routerAttributesToOverlayView'));
+        $this->assertSame(['id' => 'productId'], $view->getOption('routerAttributesToOverlayFormRequest'));
         $this->assertSame(ProductAdmin::VARIANT_ADD_TABS_VIEW, $view->getOption('addOverlayView'));
         $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getOption('editOverlayView'));
         $this->assertSame(ProductAdmin::EDIT_TABS_VIEW, $view->getParent());
