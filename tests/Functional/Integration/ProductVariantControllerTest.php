@@ -17,6 +17,11 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Sulu\Bundle\ContactBundle\Entity\Contact;
+use Sulu\Bundle\SecurityBundle\Entity\Permission;
+use Sulu\Bundle\SecurityBundle\Entity\Role;
+use Sulu\Bundle\SecurityBundle\Entity\User;
+use Sulu\Bundle\SecurityBundle\Entity\UserRole;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 use Sulu\Bundle\TrashBundle\Domain\Repository\TrashItemRepositoryInterface;
@@ -34,8 +39,10 @@ use Sulu\Product\Domain\Repository\AttributeGroupRepositoryInterface;
 use Sulu\Product\Domain\Repository\AttributeRepositoryInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Infrastructure\Sulu\Admin\AttributeFieldFactory;
+use Sulu\Product\Infrastructure\Sulu\Admin\ProductAdmin;
 use Sulu\Product\UserInterface\Controller\Admin\ProductVariantController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 #[CoversClass(ProductVariantController::class)]
 class ProductVariantControllerTest extends SuluTestCase
@@ -1171,7 +1178,7 @@ class ProductVariantControllerTest extends SuluTestCase
         $parentId = $this->createProduct($familyId, type: ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
         $variantId = $this->createVariant($parentId, 'Variant L');
 
-        $this->client->request('POST', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en&action=remove_draft');
+        $this->client->request('POST', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en&action=restore');
 
         $this->assertHttpStatusCode(400, $this->client->getResponse());
     }
@@ -1202,34 +1209,289 @@ class ProductVariantControllerTest extends SuluTestCase
         $this->assertFalse($this->getVariantPublishedState($parentId, $variantId));
     }
 
-    public function testPutDoesNotPublishAVariant(): void
+    public function testPutWithPublishActionSavesAndPublishesTheVariant(): void
     {
         self::purgeDatabase();
         $familyId = $this->createProductFamily();
-        $parentId = $this->createProduct($familyId, type: ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $variantId = $this->createVariant($parentId, 'Variant L');
+        $this->publishProduct($parentId);
+
+        $this->saveVariant('PUT', $parentId, $variantId, 'publish', 'Variant XL');
+
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $data = $this->getResponseData();
+        $this->assertTrue($data['publishedState']);
+        $this->assertSame('Variant XL', $data['title']);
+        $this->assertTrue($this->getVariantPublishedState($parentId, $variantId));
+    }
+
+    public function testPostWithPublishActionCreatesAndPublishesTheVariant(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $this->publishProduct($parentId);
+
+        $this->saveVariant('POST', $parentId, null, 'publish', 'Variant L');
+
+        $this->assertHttpStatusCode(201, $this->client->getResponse());
+        $data = $this->getResponseData();
+        $this->assertTrue($data['publishedState']);
+        $this->assertIsString($data['id']);
+        $this->assertTrue($this->getVariantPublishedState($parentId, $data['id']));
+    }
+
+    public function testSavingWithDraftActionDoesNotPublishTheVariant(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $variantId = $this->createVariant($parentId, 'Variant L');
+        $this->publishProduct($parentId);
+
+        $this->saveVariant('PUT', $parentId, $variantId, 'draft', 'Variant XL');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $this->assertFalse($this->getResponseData()['publishedState']);
+
+        $this->saveVariant('POST', $parentId, null, 'draft', 'Variant M');
+        $this->assertHttpStatusCode(201, $this->client->getResponse());
+        $this->assertFalse($this->getResponseData()['publishedState']);
+    }
+
+    public function testSavingWithAnUnknownActionReturns400AndWritesNothing(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
         $variantId = $this->createVariant($parentId, 'Variant L');
 
-        // Even with a publish action query param, PUT only saves the draft — never publishes.
+        $this->saveVariant('PUT', $parentId, $variantId, 'unpublish', 'Variant XL');
+        $this->assertHttpStatusCode(400, $this->client->getResponse());
+        $this->assertSame('Unsupported action "unpublish", expected one of "draft", "publish".', $this->getResponseData()['detail']);
+
+        $this->saveVariant('POST', $parentId, null, 'bogus', 'Variant M');
+        $this->assertHttpStatusCode(400, $this->client->getResponse());
+
+        $this->client->request('GET', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en');
+        $this->assertSame('Variant L', $this->getResponseData()['title']);
+        $this->assertSame(1, $this->countVariants($parentId));
+    }
+
+    public function testPostWithPublishActionUnderAnUnpublishedProductReturns409AndCreatesNoVariant(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+
+        $this->saveVariant('POST', $parentId, null, 'publish', 'Variant L');
+
+        $this->assertHttpStatusCode(409, $this->client->getResponse());
+        $this->assertSame(
+            'A variant can only be published while its product is published in locale "en".',
+            $this->getResponseData()['detail'],
+        );
+        $this->assertSame(0, $this->countVariants($parentId));
+    }
+
+    public function testPutWithPublishActionUnderAnUnpublishedProductReturns409AndSavesNothing(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $variantId = $this->createVariant($parentId, 'Variant L');
+
+        $this->saveVariant('PUT', $parentId, $variantId, 'publish', 'Variant XL');
+
+        $this->assertHttpStatusCode(409, $this->client->getResponse());
+        $this->client->request('GET', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en');
+        $this->assertSame('Variant L', $this->getResponseData()['title']);
+    }
+
+    public function testPostTriggerRemoveDraftRevertsTheDraftToTheLiveContent(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $variantId = $this->createVariant($parentId, 'Variant L');
+        $this->publishProduct($parentId);
+        $this->saveVariant('PUT', $parentId, $variantId, 'publish', 'Variant L');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        $this->saveVariant('PUT', $parentId, $variantId, 'draft', 'Variant draft');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $this->assertSame('Variant draft', $this->getResponseData()['title']);
+
+        $this->client->request('POST', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en&action=remove_draft');
+
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $data = $this->getResponseData();
+        $this->assertSame('Variant L', $data['title']);
+        $this->assertTrue($data['publishedState']);
+    }
+
+    /**
+     * @param 'POST'|'PUT' $method
+     */
+    #[DataProvider('provideSaveMethods')]
+    public function testSaveAndPublishWithoutLivePermissionIsForbidden(string $method): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $variantId = $this->createVariant($parentId, 'Variant L');
+        $this->publishProduct($parentId);
+        $this->loginAsUserWithoutLivePermission();
+
+        $this->saveVariant($method, $parentId, 'PUT' === $method ? $variantId : null, 'publish', 'Variant renamed');
+
+        $this->assertHttpStatusCode(403, $this->client->getResponse());
+        $this->assertSame(1, $this->countVariants($parentId));
+        $this->client->request('GET', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en');
+        $data = $this->getResponseData();
+        $this->assertSame('Variant L', $data['title']);
+        $this->assertFalse($data['publishedState']);
+    }
+
+    /**
+     * @return iterable<string, array{'POST'|'PUT'}>
+     */
+    public static function provideSaveMethods(): iterable
+    {
+        yield 'create' => ['POST'];
+        yield 'update' => ['PUT'];
+    }
+
+    #[DataProvider('provideLiveTransitions')]
+    public function testPostTriggerWithoutLivePermissionIsForbidden(string $transition): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $variantId = $this->createVariant($parentId, 'Variant L');
+        $this->publishProduct($parentId);
+        $this->client->request('POST', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en&action=publish');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $this->saveVariant('PUT', $parentId, $variantId, 'draft', 'Variant draft');
+        $this->loginAsUserWithoutLivePermission();
+
+        $this->client->request('POST', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en&action=' . $transition);
+
+        $this->assertHttpStatusCode(403, $this->client->getResponse());
+        $this->client->request('GET', '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en');
+        $data = $this->getResponseData();
+        $this->assertSame('Variant draft', $data['title']);
+        $this->assertNotNull($data['published'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLiveTransitions(): iterable
+    {
+        yield 'publish' => ['publish'];
+        yield 'unpublish' => ['unpublish'];
+        yield 'remove draft' => ['remove_draft'];
+    }
+
+    private function loginAsUserWithoutLivePermission(): void
+    {
+        $this->createUserWithPermissions('variant_editor', 112); // VIEW, ADD and EDIT
+
+        self::ensureKernelShutdown();
+        $this->client = $this->createAuthenticatedClient([], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'PHP_AUTH_USER' => 'variant_editor',
+            'PHP_AUTH_PW' => 'test',
+        ]);
+    }
+
+    private function createUserWithPermissions(string $username, int $permissions): void
+    {
+        $entityManager = self::getEntityManager();
+
+        $role = new Role();
+        $role->setName('Limited Role');
+        $role->setSystem('Sulu');
+        $entityManager->persist($role);
+
+        $permission = new Permission();
+        $permission->setRole($role);
+        $permission->setPermissions($permissions);
+        $permission->setContext(ProductAdmin::SECURITY_CONTEXT);
+        $entityManager->persist($permission);
+
+        $contact = new Contact();
+        $contact->setFirstName('Limited');
+        $contact->setLastName('User');
+        $entityManager->persist($contact);
+
+        $user = new User();
+        $user->setUsername($username);
+        $user->setSalt('');
+        $user->setLocale('en');
+        $user->setEmail($username . '@test.com');
+        $user->setContact($contact);
+        /** @var PasswordHasherFactoryInterface $passwordHasherFactory */
+        $passwordHasherFactory = self::getContainer()->get('security.password_hasher_factory');
+        $user->setPassword($passwordHasherFactory->getPasswordHasher($user)->hash('test'));
+        $entityManager->persist($user);
+
+        $userRole = new UserRole();
+        $userRole->setRole($role);
+        $userRole->setUser($user);
+        $userRole->setLocale((string) \json_encode(['en']));
+        $user->addUserRole($userRole);
+        $entityManager->persist($userRole);
+
+        $entityManager->flush();
+        $entityManager->clear();
+    }
+
+    private function publishProduct(string $productId): void
+    {
+        $this->client->request('POST', '/admin/api/products/' . $productId . '.json?locale=en&action=publish');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+    }
+
+    /**
+     * @param 'POST'|'PUT' $method
+     */
+    private function saveVariant(string $method, string $parentId, ?string $variantId, string $action, string $title): void
+    {
         $this->client->request(
-            'PUT',
-            '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=en&action=publish',
+            $method,
+            '/admin/api/products/' . $parentId . '/variants' . (null === $variantId ? '' : '/' . $variantId) . '.json?locale=en&action=' . $action,
             [],
             [],
             [],
             \json_encode([
                 'locale' => 'en',
-                'code' => 'CX3-RD-L',
-                'title' => 'Variant L',
+                'code' => 'CODE-' . \uniqid(),
+                'title' => $title,
+                'url' => '/variant-' . \uniqid(),
             ]) ?: null,
         );
-        $this->assertHttpStatusCode(200, $this->client->getResponse());
-        $updated = \json_decode((string) $this->client->getResponse()->getContent(), true);
-        $this->assertIsArray($updated);
+    }
 
-        // The variant has no live dimension content (still draft-only) — `publishedState`
-        // (from Sulu's WorkflowNormalizer) is only ever true once the workflow's
-        // `publish` transition has actually run.
-        $this->assertFalse($updated['publishedState']);
+    /**
+     * @return array<mixed>
+     */
+    private function getResponseData(): array
+    {
+        $data = \json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertIsArray($data);
+
+        return $data;
+    }
+
+    private function countVariants(string $parentId): int
+    {
+        $this->client->request('GET', '/admin/api/products/' . $parentId . '/variants.json?locale=en');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        return \count($this->getListedVariantIds());
     }
 
     public function testVariantCreateAndModifyDoNotRequireInheritedNonVariantAttribute(): void

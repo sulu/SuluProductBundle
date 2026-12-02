@@ -39,6 +39,8 @@ class ProductAdmin extends Admin
     public const LIST_VIEW = 'sulu_product.product.list';
     public const ADD_TABS_VIEW = 'sulu_product.product.add_tabs';
     public const EDIT_TABS_VIEW = 'sulu_product.product.edit_tabs';
+    public const VARIANT_ADD_TABS_VIEW = 'sulu_product.product_variant.add_tabs';
+    public const VARIANT_EDIT_TABS_VIEW = 'sulu_product.product_variant.edit_tabs';
 
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
@@ -199,33 +201,7 @@ class ProductAdmin extends Admin
                 ->setParent(static::EDIT_TABS_VIEW),
         );
 
-        // Variants tab
-        $variantsToolbarActions = [];
-        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::ADD)) {
-            $variantsToolbarActions[] = new ToolbarAction('sulu_admin.add');
-        }
-        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
-            $variantsToolbarActions[] = new ToolbarAction('sulu_admin.delete');
-        }
-        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
-            $variantsToolbarActions[] = new ToolbarAction('sulu_admin.publishing');
-        }
-        $viewCollection->add(
-            $this->viewBuilderFactory
-                ->createFormOverlayListViewBuilder(static::EDIT_TABS_VIEW . '.variants', '/variants')
-                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
-                ->setListKey(ProductInterface::LIST_KEY_VARIANTS)
-                ->setFormKey(ProductInterface::FORM_KEY_VARIANT)
-                ->addListAdapters(['table'])
-                ->setTabTitle('sulu_product.variants')
-                ->setTabOrder(20)
-                ->setTabCondition(\sprintf("type == '%s'", ProductInterface::TYPE_PRODUCT_WITH_VARIANTS))
-                ->addRouterAttributesToListRequest(['id' => 'parentId'])
-                ->addRouterAttributesToFormRequest(['id' => 'parentId'])
-                ->addRouterAttributesToFormMetadata(['id' => 'parentId'])
-                ->addToolbarActions($variantsToolbarActions)
-                ->setParent(static::EDIT_TABS_VIEW),
-        );
+        $this->addVariantViews($viewCollection, $locales);
 
         // Associations form — edit mode only
         if ([] !== $this->associationTypeRegistry->getTypes()) {
@@ -255,6 +231,133 @@ class ProductAdmin extends Admin
                     ->setParent($insightsViewName),
             );
         }
+    }
+
+    /**
+     * @param string[] $locales
+     */
+    private function addVariantViews(ViewCollection $viewCollection, array $locales): void
+    {
+        $variantsView = static::EDIT_TABS_VIEW . '.variants';
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createViewOverlayListViewBuilder($variantsView, '/variants')
+                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->setListKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->addListAdapters(['table'])
+                ->setTabTitle('sulu_product.variants')
+                ->setTabOrder(20)
+                ->setTabCondition(\sprintf("type == '%s'", ProductInterface::TYPE_PRODUCT_WITH_VARIANTS))
+                ->addRouterAttributesToListRequest(['id' => 'parentId'])
+                ->addRouterAttributesToOverlayFormRequest(['id' => 'productId'])
+                ->setAddOverlayView(static::VARIANT_ADD_TABS_VIEW)
+                ->setEditOverlayView(static::VARIANT_EDIT_TABS_VIEW)
+                ->addToolbarActions($this->getVariantListToolbarActions())
+                ->setParent(static::EDIT_TABS_VIEW),
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createResourceTabViewBuilder(static::VARIANT_ADD_TABS_VIEW, '/:locale/products/:productId/add-variant')
+                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->addLocales($locales)
+                ->setBackView($variantsView)
+                ->addRouterAttributesToBackView(['productId' => 'id']),
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createResourceTabViewBuilder(static::VARIANT_EDIT_TABS_VIEW, '/:locale/products/:productId/variants/:id')
+                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->addLocales($locales)
+                ->setBackView($variantsView)
+                ->addRouterAttributesToBackView(['productId' => 'id']),
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::VARIANT_ADD_TABS_VIEW . '.details', '/details')
+                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->setFormKey(ProductInterface::FORM_KEY_VARIANT)
+                ->setTabTitle('sulu_admin.details')
+                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
+                ->addRouterAttributesToFormMetadata(['productId' => 'parentId'])
+                ->addToolbarActions($this->getVariantFormToolbarActions(false))
+                ->setEditView(static::VARIANT_EDIT_TABS_VIEW)
+                ->addRouterAttributesToEditView(['productId'])
+                ->setParent(static::VARIANT_ADD_TABS_VIEW),
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::VARIANT_EDIT_TABS_VIEW . '.details', '/details')
+                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->setFormKey(ProductInterface::FORM_KEY_VARIANT)
+                ->setTabTitle('sulu_admin.details')
+                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
+                ->addRouterAttributesToFormMetadata(['productId' => 'parentId'])
+                ->addToolbarActions($this->getVariantFormToolbarActions(true))
+                ->setParent(static::VARIANT_EDIT_TABS_VIEW),
+        );
+    }
+
+    /**
+     * @return ToolbarAction[]
+     */
+    private function getVariantListToolbarActions(): array
+    {
+        $toolbarActions = [];
+        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::ADD)) {
+            $toolbarActions[] = new ToolbarAction('sulu_admin.add');
+        }
+        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
+            $toolbarActions[] = new ToolbarAction('sulu_admin.delete');
+        }
+        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
+            $toolbarActions[] = new ToolbarAction('sulu_admin.publishing');
+        }
+
+        return $toolbarActions;
+    }
+
+    /**
+     * Variants have no request for publish, so the save entries are listed by hand. Products send no
+     * `_permissions`, so each entry is gated by the permission here.
+     *
+     * @return ToolbarAction[]
+     */
+    private function getVariantFormToolbarActions(bool $edit): array
+    {
+        $canPublish = $this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::LIVE);
+
+        $saveActions = [
+            new ToolbarAction('sulu_admin.save', ['label' => 'sulu_admin.save_draft', 'options' => ['action' => 'draft']]),
+        ];
+        if ($canPublish) {
+            $saveActions[] = new ToolbarAction('sulu_admin.save', ['label' => 'sulu_admin.save_publish', 'options' => ['action' => 'publish']]);
+        }
+        if ($edit && $canPublish) {
+            $saveActions[] = new ToolbarAction('sulu_admin.publish');
+        }
+
+        $toolbarActions = [new DropdownToolbarAction('sulu_admin.save', 'su-save', $saveActions)];
+
+        if (!$edit) {
+            return $toolbarActions;
+        }
+
+        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
+            $toolbarActions[] = new ToolbarAction('sulu_admin.delete');
+        }
+        if ($canPublish) {
+            $toolbarActions[] = new DropdownToolbarAction('sulu_admin.edit', 'su-pen', [
+                new ToolbarAction('sulu_admin.delete_draft'),
+                new ToolbarAction('sulu_admin.set_unpublished'),
+            ]);
+        }
+
+        return $toolbarActions;
     }
 
     public function getSecurityContexts(): array

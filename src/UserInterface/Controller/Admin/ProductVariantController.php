@@ -20,6 +20,9 @@ use Sulu\Component\Rest\ListBuilder\Doctrine\FieldDescriptor\DoctrineFieldDescri
 use Sulu\Component\Rest\ListBuilder\Metadata\FieldDescriptorFactoryInterface;
 use Sulu\Component\Rest\ListBuilder\PaginatedRepresentation;
 use Sulu\Component\Rest\RestHelperInterface;
+use Sulu\Component\Security\Authorization\PermissionTypes;
+use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Component\Security\Authorization\SecurityCondition;
 use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
@@ -65,6 +68,15 @@ final class ProductVariantController implements SecuredControllerInterface
 {
     use HandleTrait;
 
+    /**
+     * Variants have no request for publish, so no approval can stand in for the live permission.
+     */
+    private const LIVE_ACTIONS = [
+        WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH,
+        WorkflowInterface::WORKFLOW_TRANSITION_UNPUBLISH,
+        WorkflowInterface::WORKFLOW_TRANSITION_REMOVE_DRAFT,
+    ];
+
     public function __construct(
         private ProductRepositoryInterface $productRepository,
         MessageBusInterface $messageBus,
@@ -76,6 +88,7 @@ final class ProductVariantController implements SecuredControllerInterface
         private RestHelperInterface $restHelper,
         private ProductAttributeValueRepositoryInterface $productAttributeValueRepository,
         private AttributeValueConverterInterface $attributeValueConverter,
+        private SecurityCheckerInterface $securityChecker,
     ) {
         $this->messageBus = $messageBus;
     }
@@ -192,6 +205,12 @@ final class ProductVariantController implements SecuredControllerInterface
             ], 409);
         }
 
+        $action = $this->getSaveAction($request);
+        $refusal = $this->refuseSaveAction($request, $action, $parentId);
+        if (null !== $refusal) {
+            return $refusal;
+        }
+
         $family = $this->resolveFamily($parent);
 
         /** @var CreateProductMessageData $data */
@@ -208,16 +227,20 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'Invalid attribute value provided.'], 400);
         }
 
-        $response = $this->renderVariant($request, $parentId, $variant->getUuid(), $family);
-        $response->setStatusCode(201);
-
-        return $response;
+        return $this->publishWhenRequested($request, $action, $variant->getUuid())
+            ?? $this->renderVariant($request, $parentId, $variant->getUuid(), $family)->setStatusCode(201);
     }
 
     public function putAction(Request $request, string $parentId, string $id): Response
     {
         $parent = $this->getParentOrFail($parentId);
         $this->assertVariantOwnedByParent($parentId, $id);
+
+        $action = $this->getSaveAction($request);
+        $refusal = $this->refuseSaveAction($request, $action, $parentId);
+        if (null !== $refusal) {
+            return $refusal;
+        }
 
         $family = $this->resolveFamily($parent);
 
@@ -234,7 +257,8 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'Invalid attribute value provided.'], 400);
         }
 
-        return $this->renderVariant($request, $parentId, $id, $family);
+        return $this->publishWhenRequested($request, $action, $id)
+            ?? $this->renderVariant($request, $parentId, $id, $family);
     }
 
     public function deleteAction(Request $request, string $parentId, string $id): Response
@@ -250,30 +274,20 @@ final class ProductVariantController implements SecuredControllerInterface
     }
 
     /**
-     * Publishes or unpublishes a single variant; its parent is never touched.
+     * Applies a workflow transition to a single variant; its parent is never touched.
      */
     public function postTriggerAction(Request $request, string $parentId, string $id): Response
     {
         $this->assertVariantOwnedByParent($parentId, $id);
 
         $action = $request->query->getString('action');
-        $transitions = [WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH, WorkflowInterface::WORKFLOW_TRANSITION_UNPUBLISH];
-
-        if (!\in_array($action, $transitions, true)) {
-            return new JsonResponse([
-                'detail' => \sprintf('Unsupported action "%s", expected one of "%s".', $action, \implode('", "', $transitions)),
-            ], 400);
+        if (!\in_array($action, self::LIVE_ACTIONS, true)) {
+            return $this->unsupportedAction($action, self::LIVE_ACTIONS);
         }
 
-        $message = new ApplyWorkflowTransitionProductMessage(['uuid' => $id], $this->getLocale($request), $action);
+        $this->checkLivePermission($request);
 
-        try {
-            $this->handle(new Envelope($message, [new EnableFlushStamp()]));
-        } catch (UnavailableContentTransitionException|ContentNotFoundException $e) {
-            return new JsonResponse(['detail' => $e->getMessage()], 409);
-        }
-
-        return $this->getAction($request, $parentId, $id);
+        return $this->applyTransition($request, $id, $action) ?? $this->getAction($request, $parentId, $id);
     }
 
     public function getSecurityContext(): string
@@ -284,6 +298,84 @@ final class ProductVariantController implements SecuredControllerInterface
     public function getLocale(Request $request): string
     {
         return $request->query->getString('locale', $request->getLocale());
+    }
+
+    private function checkLivePermission(Request $request): void
+    {
+        $this->securityChecker->checkPermission(
+            new SecurityCondition(ProductAdmin::SECURITY_CONTEXT, $this->getLocale($request)),
+            PermissionTypes::LIVE,
+        );
+    }
+
+    private function getSaveAction(Request $request): string
+    {
+        return $request->query->getString('action') ?: 'draft';
+    }
+
+    /**
+     * Answers before anything is written, so a retry of a refused save creates nothing twice.
+     */
+    private function refuseSaveAction(Request $request, string $action, string $parentId): ?Response
+    {
+        $saveActions = ['draft', WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH];
+
+        if (!\in_array($action, $saveActions, true)) {
+            return $this->unsupportedAction($action, $saveActions);
+        }
+
+        if (WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH !== $action) {
+            return null;
+        }
+
+        $this->checkLivePermission($request);
+
+        $locale = $this->getLocale($request);
+        $publishedParents = $this->productRepository->countBy([
+            'uuid' => $parentId,
+            'locale' => $locale,
+            'stage' => DimensionContentInterface::STAGE_LIVE,
+        ]);
+
+        if (0 === $publishedParents) {
+            return new JsonResponse([
+                'detail' => \sprintf('A variant can only be published while its product is published in locale "%s".', $locale),
+            ], 409);
+        }
+
+        return null;
+    }
+
+    private function publishWhenRequested(Request $request, string $action, string $id): ?Response
+    {
+        if (WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH !== $action) {
+            return null;
+        }
+
+        return $this->applyTransition($request, $id, $action);
+    }
+
+    private function applyTransition(Request $request, string $id, string $transition): ?Response
+    {
+        $message = new ApplyWorkflowTransitionProductMessage(['uuid' => $id], $this->getLocale($request), $transition);
+
+        try {
+            $this->handle(new Envelope($message, [new EnableFlushStamp()]));
+        } catch (UnavailableContentTransitionException|ContentNotFoundException $e) {
+            return new JsonResponse(['detail' => $e->getMessage()], 409);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param string[] $supportedActions
+     */
+    private function unsupportedAction(string $action, array $supportedActions): Response
+    {
+        return new JsonResponse([
+            'detail' => \sprintf('Unsupported action "%s", expected one of "%s".', $action, \implode('", "', $supportedActions)),
+        ], 400);
     }
 
     private function getParentOrFail(string $parentId): ProductInterface

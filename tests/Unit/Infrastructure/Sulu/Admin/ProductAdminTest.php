@@ -253,13 +253,17 @@ class ProductAdminTest extends TestCase
         $viewCollection = new ViewCollection();
         $this->admin->configureViews($viewCollection);
 
-        $this->assertCount(6, $viewCollection->all());
+        $this->assertCount(10, $viewCollection->all());
         $this->assertTrue($viewCollection->has(ProductAdmin::LIST_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::ADD_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::ADD_TABS_VIEW . '.details'));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW . '.details'));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW . '.variants'));
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_ADD_TABS_VIEW));
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW));
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'));
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'));
 
         $listView = $viewCollection->get(ProductAdmin::LIST_VIEW)->getView();
         $this->assertSame(['excludeVariants' => true], $listView->getOption('requestParameters'));
@@ -313,16 +317,179 @@ class ProductAdminTest extends TestCase
         $view = $viewCollection->get($variantsViewName)->getView();
         $this->assertSame('product_variants', $view->getOption('resourceKey'));
         $this->assertSame('product_variants', $view->getOption('listKey'));
-        $this->assertSame('product_variant', $view->getOption('formKey'));
         $this->assertSame("type == 'product_with_variants'", $view->getOption('tabCondition'));
         $this->assertSame(['id' => 'parentId'], $view->getOption('routerAttributesToListRequest'));
-        $this->assertSame(['id' => 'parentId'], $view->getOption('routerAttributesToFormRequest'));
+        $this->assertSame(['id' => 'productId'], $view->getOption('routerAttributesToOverlayFormRequest'));
+        $this->assertSame(ProductAdmin::VARIANT_ADD_TABS_VIEW, $view->getOption('addOverlayView'));
+        $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getOption('editOverlayView'));
+        $this->assertSame(ProductAdmin::EDIT_TABS_VIEW, $view->getParent());
+    }
+
+    public function testConfigureViewsAddsVariantTabContainers(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: false, live: false);
+
+        $addTabs = $viewCollection->get(ProductAdmin::VARIANT_ADD_TABS_VIEW)->getView();
+        $this->assertSame('/:locale/products/:productId/add-variant', $addTabs->getPath());
+        $this->assertSame('product_variants', $addTabs->getOption('resourceKey'));
+        $this->assertSame(ProductAdmin::EDIT_TABS_VIEW . '.variants', $addTabs->getOption('backView'));
+        $this->assertSame(['productId' => 'id'], $addTabs->getOption('routerAttributesToBackView'));
+
+        $editTabs = $viewCollection->get(ProductAdmin::VARIANT_EDIT_TABS_VIEW)->getView();
+        $this->assertSame('/:locale/products/:productId/variants/:id', $editTabs->getPath());
+        $this->assertSame('product_variants', $editTabs->getOption('resourceKey'));
+        $this->assertSame(ProductAdmin::EDIT_TABS_VIEW . '.variants', $editTabs->getOption('backView'));
+        $this->assertSame(['productId' => 'id'], $editTabs->getOption('routerAttributesToBackView'));
+    }
+
+    public function testConfigureViewsAddsVariantAddForm(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: true, live: true);
+
+        $view = $viewCollection->get(ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details')->getView();
+        $this->assertSame('/details', $view->getPath());
+        $this->assertSame('product_variants', $view->getOption('resourceKey'));
+        $this->assertSame('product_variant', $view->getOption('formKey'));
+        $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormRequest'));
         $this->assertSame(
-            ['id' => 'parentId'],
+            ['productId' => 'parentId'],
             $view->getOption('routerAttributesToFormMetadata'),
             "the variant form's JSON schema needs the parent to know the family",
         );
-        $this->assertSame(ProductAdmin::EDIT_TABS_VIEW, $view->getParent());
+        $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getOption('editView'));
+        $this->assertSame(['productId'], $view->getOption('routerAttributesToEditView'));
+        $this->assertSame(ProductAdmin::VARIANT_ADD_TABS_VIEW, $view->getParent());
+        $this->assertSame(
+            [['sulu_admin.save', ['sulu_admin.save', 'sulu_admin.save']]],
+            $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'),
+        );
+    }
+
+    public function testConfigureViewsAddsVariantEditForm(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: true, live: true);
+
+        $view = $viewCollection->get(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details')->getView();
+        $this->assertSame('/details', $view->getPath());
+        $this->assertSame('product_variants', $view->getOption('resourceKey'));
+        $this->assertSame('product_variant', $view->getOption('formKey'));
+        $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormRequest'));
+        $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormMetadata'));
+        $this->assertNull($view->getOption('editView'));
+        $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getParent());
+        $this->assertSame(
+            [
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_admin.delete', []],
+                ['sulu_admin.edit', ['sulu_admin.delete_draft', 'sulu_admin.set_unpublished']],
+            ],
+            $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'),
+        );
+    }
+
+    public function testVariantSaveDropdownOffersDraftAndPublish(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: false, live: true);
+
+        $saveDropdown = $this->getToolbarActions($viewCollection, ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details')[0];
+        $this->assertInstanceOf(DropdownToolbarAction::class, $saveDropdown);
+        $this->assertSame('su-save', $saveDropdown->getOptions()['icon']);
+
+        [$draft, $publish] = $this->getDropdownEntries($saveDropdown);
+        $this->assertSame('sulu_admin.save_draft', $draft->getOptions()['label']);
+        $this->assertSame(['action' => 'draft'], $draft->getOptions()['options']);
+        $this->assertSame('sulu_admin.save_publish', $publish->getOptions()['label']);
+        $this->assertSame(['action' => 'publish'], $publish->getOptions()['options']);
+    }
+
+    public function testVariantFormsOnlySaveDraftWithoutLivePermission(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: true, live: false);
+
+        $this->assertSame(
+            [['sulu_admin.save', ['sulu_admin.save']]],
+            $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'),
+        );
+        $this->assertSame(
+            [
+                ['sulu_admin.save', ['sulu_admin.save']],
+                ['sulu_admin.delete', []],
+            ],
+            $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'),
+        );
+    }
+
+    public function testVariantEditFormHidesDeleteWithoutDeletePermission(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: false, live: true);
+
+        $this->assertSame(
+            [
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_admin.edit', ['sulu_admin.delete_draft', 'sulu_admin.set_unpublished']],
+            ],
+            $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'),
+        );
+    }
+
+    private function configureViewsWithVariantPermissions(bool $add, bool $delete, bool $live): ViewCollection
+    {
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::EDIT)->willReturn(true);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::ADD)->willReturn($add);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::DELETE)->willReturn($delete);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::LIVE)->willReturn($live);
+        $this->securityChecker->hasPermission(ActivityAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
+
+        $viewCollection = new ViewCollection();
+        $this->admin->configureViews($viewCollection);
+
+        return $viewCollection;
+    }
+
+    /**
+     * @return ToolbarAction[]
+     */
+    private function getToolbarActions(ViewCollection $viewCollection, string $viewName): array
+    {
+        /** @var ToolbarAction[] $toolbarActions */
+        $toolbarActions = $viewCollection->get($viewName)->getView()->getOption('toolbarActions');
+
+        return $toolbarActions;
+    }
+
+    /**
+     * @return ToolbarAction[]
+     */
+    private function getDropdownEntries(DropdownToolbarAction $dropdown): array
+    {
+        /** @var ToolbarAction[] $entries */
+        $entries = $dropdown->getOptions()['toolbarActions'];
+
+        return $entries;
+    }
+
+    /**
+     * @return array<int, array{string, string[]}> the label of a dropdown or the type of an action and, for a dropdown, the types of its entries
+     */
+    private function describeToolbarActions(ViewCollection $viewCollection, string $viewName): array
+    {
+        $described = [];
+        foreach ($this->getToolbarActions($viewCollection, $viewName) as $toolbarAction) {
+            if ($toolbarAction instanceof DropdownToolbarAction) {
+                $label = $toolbarAction->getOptions()['label'];
+                $this->assertIsString($label);
+                $described[] = [
+                    $label,
+                    \array_map(static fn (ToolbarAction $entry): string => $entry->getType(), $this->getDropdownEntries($toolbarAction)),
+                ];
+                continue;
+            }
+
+            $described[] = [$toolbarAction->getType(), []];
+        }
+
+        return $described;
     }
 
     public function testConfigureViewsWithLivePermission(): void
