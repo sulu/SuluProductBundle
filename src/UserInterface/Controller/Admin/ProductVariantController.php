@@ -227,15 +227,8 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'Invalid attribute value provided.'], 400);
         }
 
-        $failure = $this->publishWhenRequested($request, $action, $variant->getUuid());
-        if (null !== $failure) {
-            return $failure;
-        }
-
-        $response = $this->renderVariant($request, $parentId, $variant->getUuid(), $family);
-        $response->setStatusCode(201);
-
-        return $response;
+        return $this->publishWhenRequested($request, $action, $variant->getUuid())
+            ?? $this->renderVariant($request, $parentId, $variant->getUuid(), $family)->setStatusCode(201);
     }
 
     public function putAction(Request $request, string $parentId, string $id): Response
@@ -264,12 +257,8 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'Invalid attribute value provided.'], 400);
         }
 
-        $failure = $this->publishWhenRequested($request, $action, $id);
-        if (null !== $failure) {
-            return $failure;
-        }
-
-        return $this->renderVariant($request, $parentId, $id, $family);
+        return $this->publishWhenRequested($request, $action, $id)
+            ?? $this->renderVariant($request, $parentId, $id, $family);
     }
 
     public function deleteAction(Request $request, string $parentId, string $id): Response
