@@ -4,7 +4,7 @@
     "description": "Sulu Product Bundle",
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "ext-filter": "*",
         "ext-intl": "*",
         "ext-mbstring": "*",
