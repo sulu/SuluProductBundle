@@ -16,7 +16,7 @@
             </params>
         </property>
 
-        <property name="key" type="text_line" mandatory="true" disabledCondition="!!id">
+        <property name="key" type="text_line" mandatory="true" disabledCondition="!!id" multilingual="false">
             <meta>
                 <title>sulu_admin.key</title>
             </meta>
@@ -24,7 +24,7 @@
 
         <property name="externalIdentifier" type="text_line"
                   visibleCondition="!!externalIdentifier"
-                  disabledCondition="true">
+                  disabledCondition="true" multilingual="false">
             <meta>
                 <title>sulu_product.external_identifier</title>
             </meta>
@@ -36,7 +36,7 @@
             </meta>
         </property>
 
-        <property name="image" type="single_media_selection">
+        <property name="image" type="single_media_selection" multilingual="false">
             <meta>
                 <title>sulu_media.image</title>
             </meta>
@@ -46,7 +46,7 @@
             </params>
         </property>
 
-        <property name="attributes" type="product_family_attributes">
+        <property name="attributes" type="product_family_attributes" multilingual="false">
             <meta>
                 <title>sulu_product.attributes</title>
             </meta>

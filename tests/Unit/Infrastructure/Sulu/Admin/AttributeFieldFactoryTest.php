@@ -125,6 +125,7 @@ class AttributeFieldFactoryTest extends TestCase
         $attribute->getKey()->willReturn($key);
         $attribute->getType()->willReturn($type);
         $attribute->getConfig()->willReturn($config);
+        $attribute->isLocalized()->willReturn(false);
         $attribute->getDefaultLocale()->willReturn($defaultLocale);
 
         if (null !== $localeTranslationName) {
@@ -261,6 +262,24 @@ class AttributeFieldFactoryTest extends TestCase
         self::assertSame('1', $step->getValue());
     }
 
+    public function testOnlyTheFieldOfALocalizedAttributeIsMultilingual(): void
+    {
+        $attribute = $this->attribute('0198c3e2-0000-7000-8000-000000000007', 'weight', AttributeInterface::TYPE_NUMBER, [], 'Weight');
+        $familyAttribute = $this->familyAttribute($attribute->reveal())->reveal();
+        $this->formMetadataLoader->getMetadata('product_attribute_number', 'en', [])
+            ->willReturn($this->fragmentWithValueField());
+
+        $field = $this->factory()->build($familyAttribute, 'en', 'product');
+        self::assertInstanceOf(FieldMetadata::class, $field);
+        self::assertFalse($field->isMultilingual());
+
+        $attribute->isLocalized()->willReturn(true);
+
+        $field = $this->factory()->build($familyAttribute, 'en', 'product');
+        self::assertInstanceOf(FieldMetadata::class, $field);
+        self::assertTrue($field->isMultilingual());
+    }
+
     public function testFallsBackToDefaultLocaleTranslationWhenRequestedLocaleHasNone(): void
     {
         $attribute = $this->attribute(
@@ -353,6 +372,7 @@ class AttributeFieldFactoryTest extends TestCase
             self::assertSame($label, $field->getLabel('en'));
             self::assertSame(6, $field->getColSpan());
             self::assertTrue($field->isRequired());
+            self::assertFalse($field->isMultilingual());
             self::assertNull($field->getDescription('en'));
         }
     }

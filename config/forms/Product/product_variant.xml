@@ -18,7 +18,7 @@
             <tag name="sulu.rlp.part"/>
         </property>
 
-        <property name="code" type="text_line" mandatory="true" colspan="4">
+        <property name="code" type="text_line" mandatory="true" colspan="4" multilingual="false">
             <meta>
                 <title>sulu_product.code</title>
             </meta>
@@ -36,13 +36,13 @@
             <tag name="sulu.rlp"/>
         </property>
 
-        <property name="status" type="single_select" colspan="6">
+        <property name="status" type="single_select" colspan="6" multilingual="false">
             <meta>
                 <title>sulu_product.status</title>
             </meta>
         </property>
 
-        <property name="position" type="number" colspan="6">
+        <property name="position" type="number" colspan="6" multilingual="false">
             <meta>
                 <title>sulu_product.position</title>
                 <info_text>sulu_product.variant_position_info</info_text>
@@ -51,7 +51,7 @@
 
         <property name="externalIdentifier" type="text_line" colspan="12"
                   visibleCondition="!!externalIdentifier"
-                  disabledCondition="true">
+                  disabledCondition="true" multilingual="false">
             <meta>
                 <title>sulu_product.external_identifier</title>
             </meta>

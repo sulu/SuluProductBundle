@@ -143,6 +143,7 @@ class AttributeFieldFactory
         foreach ($templates as $template) {
             $field = $this->cloneFieldWithName($template, $single ? $name : $template->getName());
             $field->setRequired($familyAttribute->isRequiredFor($productType));
+            $field->setMultilingual($attribute->isLocalized());
 
             if ($single) {
                 $field->setLabel($this->buildLabel($this->getName($attribute, $locale), $attribute->getConfig()), $locale);

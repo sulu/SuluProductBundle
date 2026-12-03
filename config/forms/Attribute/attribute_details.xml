@@ -18,19 +18,19 @@
 
         <property name="externalIdentifier" type="text_line"
                   visibleCondition="!!externalIdentifier"
-                  disabledCondition="true">
+                  disabledCondition="true" multilingual="false">
             <meta>
                 <title>sulu_product.external_identifier</title>
             </meta>
         </property>
 
-        <property name="key" type="text_line" mandatory="true" colspan="6" disabledCondition="!!id">
+        <property name="key" type="text_line" mandatory="true" colspan="6" disabledCondition="!!id" multilingual="false">
             <meta>
                 <title>sulu_admin.key</title>
             </meta>
         </property>
 
-        <property name="type" type="single_select" mandatory="true" colspan="2" disabledCondition="!!id">
+        <property name="type" type="single_select" mandatory="true" colspan="2" disabledCondition="!!id" multilingual="false">
             <meta>
                 <title>sulu_product.type</title>
             </meta>
@@ -41,7 +41,7 @@
         </property>
 
         <property name="localized" type="checkbox" colspan="2"
-                  disabledCondition='(type != "text" AND type != "text_area") || !!id'>
+                  disabledCondition='(type != "text" AND type != "text_area") || !!id' multilingual="false">
             <meta>
                 <title>sulu_product.localized</title>
             </meta>
@@ -52,7 +52,7 @@
         </property>
 
         <property name="filterable" type="checkbox" colspan="2"
-                  disabledCondition='type != "number" &amp;&amp; type != "date" &amp;&amp; type != "options" &amp;&amp; type != "multi_options" &amp;&amp; type != "boolean"'>
+                  disabledCondition='type != "number" &amp;&amp; type != "date" &amp;&amp; type != "options" &amp;&amp; type != "multi_options" &amp;&amp; type != "boolean"' multilingual="false">
             <meta>
                 <title>sulu_product.filterable</title>
             </meta>
@@ -62,20 +62,20 @@
             </params>
         </property>
 
-        <property name="group" type="single_attribute_group_selection" mandatory="true" colspan="9">
+        <property name="group" type="single_attribute_group_selection" mandatory="true" colspan="9" multilingual="false">
             <meta>
                 <title>sulu_product.attribute_group</title>
             </meta>
         </property>
 
-        <property name="position" type="number" colspan="3">
+        <property name="position" type="number" colspan="3" multilingual="false">
             <meta>
                 <title>sulu_product.position</title>
             </meta>
         </property>
 
         <property name="measurementFamily" type="single_measurement_family_selection" colspan="6"
-                  visibleCondition='type == "number" || type == "range"'>
+                  visibleCondition='type == "number" || type == "range"' multilingual="false">
             <meta>
                 <title>sulu_product.measurement_family</title>
             </meta>
@@ -83,7 +83,7 @@
 
         <property name="config/unit" type="single_measurement_unit_selection" colspan="6"
                   visibleCondition='type == "number" || type == "range"'
-                  disabledCondition="!measurementFamily">
+                  disabledCondition="!measurementFamily" multilingual="false">
             <meta>
                 <title>sulu_product.unit</title>
             </meta>
@@ -95,27 +95,27 @@
         </property>
 
         <property name="config/min" type="number" colspan="4"
-                  visibleCondition='type == "number" || type == "range"'>
+                  visibleCondition='type == "number" || type == "range"' multilingual="false">
             <meta>
                 <title>sulu_product.min</title>
             </meta>
         </property>
 
         <property name="config/max" type="number" colspan="4"
-                  visibleCondition='type == "number" || type == "range"'>
+                  visibleCondition='type == "number" || type == "range"' multilingual="false">
             <meta>
                 <title>sulu_product.max</title>
             </meta>
         </property>
 
         <property name="config/step" type="number" colspan="4"
-                  visibleCondition='type == "number" || type == "range"'>
+                  visibleCondition='type == "number" || type == "range"' multilingual="false">
             <meta>
                 <title>sulu_product.step</title>
             </meta>
         </property>
 
-        <property name="config/displayFormat" type="text_line">
+        <property name="config/displayFormat" type="text_line" multilingual="false">
             <meta>
                 <title>sulu_product.display_format</title>
                 <info_text>sulu_product.display_format_info_text</info_text>
@@ -138,7 +138,7 @@
                         <title>sulu_product.option</title>
                     </meta>
                     <properties>
-                        <property name="key" type="text_line" mandatory="true" colspan="6">
+                        <property name="key" type="text_line" mandatory="true" colspan="6" multilingual="false">
                             <meta>
                                 <title>sulu_admin.key</title>
                             </meta>
