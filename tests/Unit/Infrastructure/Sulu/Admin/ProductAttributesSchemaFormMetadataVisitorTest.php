@@ -108,6 +108,7 @@ class ProductAttributesSchemaFormMetadataVisitorTest extends TestCase
         $attribute->getKey()->willReturn('attribute_' . $uuid);
         $attribute->getType()->willReturn($type);
         $attribute->getConfig()->willReturn($config);
+        $attribute->isLocalized()->willReturn(false);
         $attribute->getDefaultLocale()->willReturn(null);
         $attribute->getTranslation('en')->willReturn($translation->reveal());
 

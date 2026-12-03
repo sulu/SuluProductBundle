@@ -72,12 +72,14 @@ final class ProductAssociationsFormMetadataVisitorTest extends TestCase
         self::assertInstanceOf(FieldMetadata::class, $alternative);
         self::assertSame('product_selection', $alternative->getType());
         self::assertSame(12, $alternative->getColSpan());
+        self::assertFalse($alternative->isMultilingual());
         self::assertSame('sulu_product.association_type_alternative', $alternative->getLabel('en'));
 
         $suitable = $sectionItems['associations/suitable'];
         self::assertInstanceOf(FieldMetadata::class, $suitable);
         self::assertSame('product_selection', $suitable->getType());
         self::assertSame(12, $suitable->getColSpan());
+        self::assertFalse($suitable->isMultilingual());
         self::assertSame('sulu_product.association_type_suitable', $suitable->getLabel('en'));
 
         self::assertFalse($form->isCacheable());
@@ -243,6 +245,21 @@ final class ProductAssociationsFormMetadataVisitorTest extends TestCase
                 ],
             ],
         ], $form->getSchema()->toJsonSchema());
+    }
+
+    public function testMarksAFieldDeclaredByTheProjectAsNotMultilingual(): void
+    {
+        $field = new FieldMetadata('associations/suitable');
+        $field->setType('product_selection');
+        $field->setMultilingual(true);
+
+        $form = new FormMetadata();
+        $form->setKey('product_associations');
+        $form->addItem($field);
+
+        $this->visitor($this->registryWithTypes())->visitFormMetadata($form, 'en', []);
+
+        self::assertFalse($field->isMultilingual());
     }
 
     public function testAppendsIntoExistingAssociationsSection(): void

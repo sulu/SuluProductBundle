@@ -144,6 +144,7 @@ class ProductAttributesFormMetadataVisitorTest extends TestCase
         $attribute->getKey()->willReturn(\strtolower($name));
         $attribute->getType()->willReturn(AttributeInterface::TYPE_NUMBER);
         $attribute->getConfig()->willReturn($config);
+        $attribute->isLocalized()->willReturn(false);
         $attribute->getDefaultLocale()->willReturn(null);
         $attribute->getTranslation('en')->willReturn($translation->reveal());
         $attribute->getGroup()->willReturn($group);

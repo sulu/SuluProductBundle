@@ -18,7 +18,7 @@
 
         <property name="externalIdentifier" type="text_line"
                   visibleCondition="!!externalIdentifier"
-                  disabledCondition="true">
+                  disabledCondition="true" multilingual="false">
             <meta>
                 <title>sulu_product.external_identifier</title>
             </meta>

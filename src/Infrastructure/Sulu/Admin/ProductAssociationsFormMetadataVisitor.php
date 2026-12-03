@@ -56,12 +56,16 @@ class ProductAssociationsFormMetadataVisitor implements FormMetadataVisitorInter
         foreach ($this->associationTypeRegistry->getTypes() as $type) {
             $name = 'associations/' . $type->getKey();
             if (isset($declaredFields[$name])) {
+                // Associations are stored once for all locales, whatever the project declares.
+                $declaredFields[$name]->setMultilingual(false);
+
                 continue; // the project declared this field - it owns label, params and placement
             }
 
             $field = new FieldMetadata($name);
             $field->setType(ProductSelectionPropertyResolver::getType());
             $field->setColSpan(12);
+            $field->setMultilingual(false);
             $field->setLabel($this->translator->trans($type->getLabel(), [], 'admin', $locale), $locale);
 
             $section->addItem($field);

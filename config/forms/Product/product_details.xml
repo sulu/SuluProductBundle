@@ -6,7 +6,7 @@
     <key>product_details</key>
 
     <properties>
-        <property name="type" type="single_select" mandatory="true" colspan="4" disabledCondition="!!id or url">
+        <property name="type" type="single_select" mandatory="true" colspan="4" disabledCondition="!!id or url" multilingual="false">
             <!-- as soon as an URL generated we can not allow to switch back as emptying an URL is not possible -->
             <meta>
                 <title>sulu_product.product_type</title>
@@ -35,7 +35,7 @@
             </meta>
         </property>
 
-        <property name="status" type="single_select" colspan="4">
+        <property name="status" type="single_select" colspan="4" multilingual="false">
             <meta>
                 <title>sulu_product.status</title>
             </meta>
@@ -53,7 +53,7 @@
             <tag name="sulu.rlp.part"/>
         </property>
 
-        <property name="code" type="text_line" colspan="4">
+        <property name="code" type="text_line" colspan="4" multilingual="false">
             <meta>
                 <title>sulu_product.code</title>
             </meta>
@@ -73,7 +73,7 @@
 
         <property name="externalIdentifier" type="text_line" colspan="12"
                   visibleCondition="!!externalIdentifier"
-                  disabledCondition="true">
+                  disabledCondition="true" multilingual="false">
             <meta>
                 <title>sulu_product.external_identifier</title>
             </meta>
