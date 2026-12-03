@@ -34,18 +34,20 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - php-version: '8.2'
+                    - php-version: '8.4'
                       database: mysql-57
                       dependency-versions: 'lowest'
+                      symfony-version: '7.4.*'
                       php-extensions: 'ctype, iconv, mysql, gd'
                       tools: 'composer:v2'
                       env:
                           SYMFONY_DEPRECATIONS_HELPER: disabled
                           DATABASE_URL: mysql://root@127.0.0.1:3306/sulu_test?serverVersion=5.7&charset=utf8mb4
 
-                    - php-version: '8.3'
+                    - php-version: '8.4'
                       database: mariadb-11
                       dependency-versions: 'highest'
+                      symfony-version: '7.4.*'
                       php-extensions: 'ctype, iconv, mysql, gd'
                       tools: 'composer:v2'
                       env:
@@ -106,6 +108,13 @@ jobs:
               if: ${{ matrix.composer-stability }}
               run: composer config minimum-stability ${{ matrix.composer-stability }}
 
+            - name: Set Symfony version
+              if: ${{ matrix.symfony-version }}
+              run: |
+                  composer global config --no-plugins allow-plugins.symfony/flex true
+                  composer global require symfony/flex
+                  composer config extra.symfony.require "${{ matrix.symfony-version }}"
+
             - name: Install composer dependencies
               uses: ramsey/composer-install@v3
               with:
@@ -141,7 +150,7 @@ jobs:
             - name: Install and configure PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: '8.3'
+                  php-version: '8.4'
                   extensions: 'ctype, iconv, mysql'
                   tools: 'composer:v2'
                   ini-values: memory_limit=-1
@@ -195,7 +204,7 @@ jobs:
             - name: Install and configure PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: '8.3'
+                  php-version: '8.4'
                   extensions: 'ctype, iconv, mysql, gd, pcov'
                   tools: 'composer:v2'
                   ini-values: memory_limit=-1
