@@ -6,6 +6,10 @@
     <key>product_attribute_text</key>
 
     <properties>
-        <property name="value" type="text_line" colspan="12"/>
+        <property name="value" type="text_line" colspan="12">
+            <params>
+                <param name="max_length" value="255"/>
+            </params>
+        </property>
     </properties>
 </form>
