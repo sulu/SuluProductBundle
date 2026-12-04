@@ -29,6 +29,7 @@ use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
 {
@@ -59,6 +60,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
                 $this->productRepository->reveal(),
                 $this->contentWorkflow->reveal(),
                 $this->domainEventCollector->reveal(),
+                $this->prophesize(EventDispatcherInterface::class)->reveal(),
             ),
         );
     }
@@ -81,7 +83,8 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->contentWorkflow->apply(
             $product,
             ['locale' => 'en'],
-            'publish'
+            'publish',
+            [],
         )
             ->shouldBeCalledOnce()
             ->willReturn($dimensionContent);
@@ -111,7 +114,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->productRepository->findBy(Argument::cetera())
             ->shouldNotBeCalled();
 
-        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'publish')
+        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'publish', [])
             ->shouldBeCalledOnce()
             ->willReturn($dimensionContent);
 
@@ -137,7 +140,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
             ->shouldBeCalledOnce()
             ->willReturn([$publishedVariant, $unpublishedVariant]);
 
-        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'unpublish')
+        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'unpublish', [])
             ->shouldBeCalledOnce()
             ->willReturn(new ProductDimensionContent($product));
         $this->contentWorkflow->apply($publishedVariant, ['locale' => 'en'], 'unpublish')
@@ -193,7 +196,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->productRepository->countBy(['uuid' => 'parent-uuid', 'locale' => 'en', 'stage' => 'live'])
             ->willReturn(1);
 
-        $this->contentWorkflow->apply($variant, ['locale' => 'en'], 'publish')
+        $this->contentWorkflow->apply($variant, ['locale' => 'en'], 'publish', [])
             ->shouldBeCalledOnce()
             ->willReturn(new ProductDimensionContent($variant));
         $this->domainEventCollector->collect(Argument::type(ProductWorkflowTransitionAppliedEvent::class))

@@ -15,6 +15,7 @@ namespace Sulu\Product\Tests\Unit\Domain\Event;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Sulu\Product\Domain\Event\ProductWorkflowTransitionAppliedEvent;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductInterface;
@@ -46,6 +47,17 @@ class ProductWorkflowTransitionAppliedEventTest extends TestCase
     public function testGetEventType(): void
     {
         $this->assertSame('workflow_transition.publish', $this->event->getEventType());
+    }
+
+    public function testPublishingWithAnOpenRequestBypassesTheReview(): void
+    {
+        $request = new WorkflowTransitionRequest(ProductInterface::RESOURCE_KEY, 'uuid-workflow', 'en', 'default');
+        $request->bypass();
+        $event = new ProductWorkflowTransitionAppliedEvent($this->product, 'publish', 'en', $request);
+
+        $this->assertTrue($event->isReviewBypassed());
+        $this->assertSame('workflow_transition.publish_without_review', $event->getEventType());
+        $this->assertFalse($this->event->isReviewBypassed());
     }
 
     public function testGetResourceKey(): void

@@ -23,6 +23,7 @@ use Sulu\Bundle\ActivityBundle\Infrastructure\Sulu\Admin\View\ActivityViewBuilde
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
 use Sulu\Bundle\AdminBundle\Admin\View\DropdownToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\FormViewBuilder;
+use Sulu\Bundle\AdminBundle\Admin\View\ListItemAction;
 use Sulu\Bundle\AdminBundle\Admin\View\PreviewFormViewBuilder;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactory;
@@ -54,6 +55,9 @@ class ProductAdminTest extends TestCase
     /** @var ObjectProphecy<SecurityCheckerInterface> */
     private ObjectProphecy $securityChecker;
 
+    /** @var ObjectProphecy<RequestWorkflowResolverInterface> */
+    private ObjectProphecy $requestWorkflowResolver;
+
     /** @var ObjectProphecy<LocalizationManagerInterface> */
     private ObjectProphecy $localizationManager;
 
@@ -72,6 +76,9 @@ class ProductAdminTest extends TestCase
             $this->securityChecker->reveal(),
         );
 
+        $this->requestWorkflowResolver = $this->prophesize(RequestWorkflowResolverInterface::class);
+        $this->requestWorkflowResolver->resolveTemplateKeysWithWorkflow(Argument::cetera())->willReturn(['default']);
+
         $this->admin = new ProductAdmin(
             $this->viewBuilderFactory,
             $this->securityChecker->reveal(),
@@ -79,6 +86,7 @@ class ProductAdminTest extends TestCase
             $this->activityViewBuilderFactory,
             new ProductAssociationTypeRegistry([]),
             $this->createContentViewBuilderFactory(),
+            $this->requestWorkflowResolver->reveal(),
         );
     }
 
@@ -87,15 +95,12 @@ class ProductAdminTest extends TestCase
         $inspector = $this->prophesize(ContentMetadataInspectorInterface::class);
         $inspector->getDimensionContentClass(ProductInterface::class)->willReturn(ProductDimensionContent::class);
 
-        $requestWorkflowResolver = $this->prophesize(RequestWorkflowResolverInterface::class);
-        $requestWorkflowResolver->resolveTemplateKeysWithWorkflow(Argument::cetera())->willReturn(['default']);
-
         return new ContentViewBuilderFactory(
             $this->viewBuilderFactory,
             new PreviewObjectProviderRegistry([]),
             $inspector->reveal(),
             $this->securityChecker->reveal(),
-            $requestWorkflowResolver->reveal(),
+            $this->requestWorkflowResolver->reveal(),
             $this->prophesize(WorkflowTransitionRequestSecurityContextResolverInterface::class)->reveal(),
             [],
         );
@@ -253,7 +258,7 @@ class ProductAdminTest extends TestCase
         $viewCollection = new ViewCollection();
         $this->admin->configureViews($viewCollection);
 
-        $this->assertCount(10, $viewCollection->all());
+        $this->assertCount(13, $viewCollection->all());
         $this->assertTrue($viewCollection->has(ProductAdmin::LIST_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::ADD_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW));
@@ -264,6 +269,8 @@ class ProductAdminTest extends TestCase
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'));
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'));
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights'));
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights.versions'));
 
         $listView = $viewCollection->get(ProductAdmin::LIST_VIEW)->getView();
         $this->assertSame(['excludeVariants' => true], $listView->getOption('requestParameters'));
@@ -360,7 +367,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame(['productId'], $view->getOption('routerAttributesToEditView'));
         $this->assertSame(ProductAdmin::VARIANT_ADD_TABS_VIEW, $view->getParent());
         $this->assertSame(
-            [['sulu_admin.save', ['sulu_admin.save', 'sulu_admin.save']]],
+            [['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']]],
             $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'),
         );
     }
@@ -379,7 +386,8 @@ class ProductAdminTest extends TestCase
         $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getParent());
         $this->assertSame(
             [
-                ['sulu_admin.save', ['sulu_admin.save', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_content.review_workflow_transition_request', []],
                 ['sulu_admin.delete', []],
                 ['sulu_admin.edit', ['sulu_admin.delete_draft', 'sulu_admin.set_unpublished']],
             ],
@@ -387,7 +395,7 @@ class ProductAdminTest extends TestCase
         );
     }
 
-    public function testVariantSaveDropdownOffersDraftAndPublish(): void
+    public function testVariantSaveDropdownOffersDraftRequestAndPublish(): void
     {
         $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: false, live: true);
 
@@ -395,24 +403,32 @@ class ProductAdminTest extends TestCase
         $this->assertInstanceOf(DropdownToolbarAction::class, $saveDropdown);
         $this->assertSame('su-save', $saveDropdown->getOptions()['icon']);
 
-        [$draft, $publish] = $this->getDropdownEntries($saveDropdown);
+        [$draft, , $publish] = $this->getDropdownEntries($saveDropdown);
         $this->assertSame('sulu_admin.save_draft', $draft->getOptions()['label']);
         $this->assertSame(['action' => 'draft'], $draft->getOptions()['options']);
         $this->assertSame('sulu_admin.save_publish', $publish->getOptions()['label']);
         $this->assertSame(['action' => 'publish'], $publish->getOptions()['options']);
     }
 
-    public function testVariantFormsOnlySaveDraftWithoutLivePermission(): void
+    public function testVariantFormsHideThePublishEntriesWithoutLivePermission(): void
     {
         $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: true, live: false);
 
-        $this->assertSame(
-            [['sulu_admin.save', ['sulu_admin.save']]],
-            $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'),
-        );
+        foreach ([ProductAdmin::VARIANT_ADD_TABS_VIEW, ProductAdmin::VARIANT_EDIT_TABS_VIEW] as $view) {
+            $saveDropdown = $this->getToolbarActions($viewCollection, $view . '.details')[0];
+            $this->assertInstanceOf(DropdownToolbarAction::class, $saveDropdown);
+            [$draft, $request, $saveAndPublish, $publish] = $this->getDropdownEntries($saveDropdown);
+
+            $this->assertStringNotContainsString('false', $this->getVisibleCondition($draft));
+            $this->assertStringNotContainsString('false', $this->getVisibleCondition($request));
+            $this->assertStringContainsString('(false)', $this->getVisibleCondition($saveAndPublish));
+            $this->assertStringContainsString('(false)', $this->getVisibleCondition($publish));
+        }
+
         $this->assertSame(
             [
-                ['sulu_admin.save', ['sulu_admin.save']],
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_content.review_workflow_transition_request', []],
                 ['sulu_admin.delete', []],
             ],
             $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'),
@@ -425,11 +441,57 @@ class ProductAdminTest extends TestCase
 
         $this->assertSame(
             [
-                ['sulu_admin.save', ['sulu_admin.save', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_content.review_workflow_transition_request', []],
                 ['sulu_admin.edit', ['sulu_admin.delete_draft', 'sulu_admin.set_unpublished']],
             ],
             $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'),
         );
+    }
+
+    public function testConfigureViewsAddsVariantInsights(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: true, live: true);
+
+        $insightsViewName = ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights';
+
+        $insights = $viewCollection->get($insightsViewName)->getView();
+        $this->assertSame('sulu_admin.tabs', $insights->getType());
+        $this->assertSame('sulu_admin.insights', $insights->getOption('tabTitle'));
+        $this->assertSame(['productId' => 'parentId'], $insights->getOption('routerAttributesToFormRequest'));
+        $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $insights->getParent());
+
+        $versions = $viewCollection->get($insightsViewName . '.versions')->getView();
+        $this->assertSame(ProductInterface::LIST_KEY_VERSIONS, $versions->getOption('resourceKey'));
+        $this->assertSame(['id'], $versions->getOption('routerAttributesToListRequest'));
+        $this->assertSame($insightsViewName, $versions->getParent());
+
+        /** @var ListItemAction[] $itemActions */
+        $itemActions = $versions->getOption('itemActions');
+        $this->assertCount(1, $itemActions);
+        $this->assertSame('restore_version', $itemActions[0]->getType());
+        $this->assertSame([
+            'success_view' => ProductAdmin::VARIANT_EDIT_TABS_VIEW,
+            'router_attributes_to_success_view' => ['productId'],
+        ], $itemActions[0]->getOptions());
+
+        $requests = $viewCollection->get($insightsViewName . '.workflow_transition_requests')->getView();
+        $this->assertSame('workflow_transition_requests', $requests->getOption('resourceKey'));
+        $this->assertSame(['resourceKey' => ProductInterface::RESOURCE_KEY], $requests->getOption('requestParameters'));
+        $this->assertSame(['id' => 'resourceId', 'locale'], $requests->getOption('routerAttributesToListRequest'));
+        $this->assertSame($insightsViewName, $requests->getParent());
+
+        $this->assertFalse($viewCollection->has($insightsViewName . '.activity'));
+    }
+
+    public function testVariantInsightsListNoRequestsWithoutARequestWorkflow(): void
+    {
+        $this->requestWorkflowResolver->resolveTemplateKeysWithWorkflow(Argument::cetera())->willReturn([]);
+
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: true, live: true);
+
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights.versions'));
+        $this->assertFalse($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights.workflow_transition_requests'));
     }
 
     private function configureViewsWithVariantPermissions(bool $add, bool $delete, bool $live): ViewCollection
@@ -583,6 +645,7 @@ class ProductAdminTest extends TestCase
             $this->activityViewBuilderFactory,
             new ProductAssociationTypeRegistry(['alternative' => ['label' => 'sulu_product.association_type_alternative']]),
             $this->createContentViewBuilderFactory(),
+            $this->requestWorkflowResolver->reveal(),
         );
 
         $viewCollection = new ViewCollection();
@@ -747,5 +810,9 @@ class ProductAdminTest extends TestCase
         $this->admin->configureViews($viewCollection);
 
         $this->assertTrue($viewCollection->has($insightsViewName . '.activity'));
+
+        $variantActivity = $viewCollection->get(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights.activity')->getView();
+        $this->assertSame(['resourceKey' => ProductInterface::RESOURCE_KEY], $variantActivity->getOption('requestParameters'));
+        $this->assertSame(['id' => 'resourceId'], $variantActivity->getOption('routerAttributesToListRequest'));
     }
 }

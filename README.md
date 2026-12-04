@@ -92,6 +92,12 @@ a variant is refused while its product is not published in that locale, and unpu
 product or removing its translation unpublishes its variants there. Publishing the product leaves
 its variants as they are, and saving a variant does not mark its product as changed.
 
+A variant takes part in the request workflow of its product template (`sulu_content.request_workflows`,
+resource key `products`), with a request of its own per locale. An open request locks the variant, not
+its product. A review can be requested before the product is published, the approved variant then
+waits for it. Unpublishing the product cancels the review of a live variant, and the "Publishing"
+action skips variants in review. The SEO, excerpt and publish-required rules do not apply to variants.
+
 The action calls `POST /admin/api/products/{parentId}/variants/{id}?action=publish` (or
 `unpublish`), which answers `409` when the transition is not available, for example unpublishing
 a variant that was never published or publishing one whose product is not published. The list
