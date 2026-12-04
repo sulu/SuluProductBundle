@@ -106,6 +106,13 @@
             </filter>
         </property>
 
+        <property name="workflowPlace" translation="sulu_content.workflow_place" visibility="never">
+            <field-name>workflowPlace</field-name>
+            <entity-name>dimensionContent</entity-name>
+
+            <joins ref="dimensionContent"/>
+        </property>
+
         <property name="ghostLocale" translation="sulu_admin.ghost_locale" visibility="never">
             <field-name>locale</field-name>
             <entity-name>ghostDimensionContent</entity-name>

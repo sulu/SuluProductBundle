@@ -1268,7 +1268,7 @@ class ProductVariantControllerTest extends SuluTestCase
 
         $this->saveVariant('PUT', $parentId, $variantId, 'unpublish', 'Variant XL');
         $this->assertHttpStatusCode(400, $this->client->getResponse());
-        $this->assertSame('Unsupported action "unpublish", expected one of "draft", "publish".', $this->getResponseData()['detail']);
+        $this->assertSame('Unsupported action "unpublish", expected one of "draft", "publish", "request_for_review", "request_for_review_draft".', $this->getResponseData()['detail']);
 
         $this->saveVariant('POST', $parentId, null, 'bogus', 'Variant M');
         $this->assertHttpStatusCode(400, $this->client->getResponse());

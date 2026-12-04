@@ -25,6 +25,7 @@ use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Component\Localization\Manager\LocalizationManagerInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Content\Application\RequestWorkflow\RequestWorkflowResolverInterface;
 use Sulu\Content\Infrastructure\Sulu\Admin\ContentViewBuilderFactoryInterface;
 use Sulu\Product\Domain\Association\ProductAssociationTypeRegistry;
 use Sulu\Product\Domain\Model\ProductInterface;
@@ -50,6 +51,7 @@ class ProductAdmin extends Admin
         private ActivityViewBuilderFactoryInterface $activityViewBuilderFactory,
         private ProductAssociationTypeRegistry $associationTypeRegistry,
         private ContentViewBuilderFactoryInterface $contentViewBuilderFactory,
+        private RequestWorkflowResolverInterface $requestWorkflowResolver,
     ) {
     }
 
@@ -202,7 +204,7 @@ class ProductAdmin extends Admin
                 ->setParent(static::EDIT_TABS_VIEW),
         );
 
-        $this->addVariantViews($viewCollection, $locales);
+        $this->addVariantViews($viewCollection, $locales, $addToolbarActions, $editToolbarActions);
 
         // Associations form — edit mode only
         if ([] !== $this->associationTypeRegistry->getTypes()) {
@@ -236,8 +238,10 @@ class ProductAdmin extends Admin
 
     /**
      * @param string[] $locales
+     * @param ToolbarAction[] $addToolbarActions
+     * @param ToolbarAction[] $editToolbarActions
      */
-    private function addVariantViews(ViewCollection $viewCollection, array $locales): void
+    private function addVariantViews(ViewCollection $viewCollection, array $locales, array $addToolbarActions, array $editToolbarActions): void
     {
         $variantsView = static::EDIT_TABS_VIEW . '.variants';
 
@@ -285,7 +289,7 @@ class ProductAdmin extends Admin
                 ->setTabTitle('sulu_admin.details')
                 ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
                 ->addRouterAttributesToFormMetadata(['productId' => 'parentId'])
-                ->addToolbarActions($this->getVariantFormToolbarActions(false))
+                ->addToolbarActions($addToolbarActions)
                 ->setEditView(static::VARIANT_EDIT_TABS_VIEW)
                 ->addRouterAttributesToEditView(['productId'])
                 ->setParent(static::VARIANT_ADD_TABS_VIEW),
@@ -299,7 +303,7 @@ class ProductAdmin extends Admin
                 ->setTabTitle('sulu_admin.details')
                 ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
                 ->addRouterAttributesToFormMetadata(['productId' => 'parentId'])
-                ->addToolbarActions($this->getVariantFormToolbarActions(true))
+                ->addToolbarActions($editToolbarActions)
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
         );
 
@@ -344,6 +348,29 @@ class ProductAdmin extends Admin
                 ->setParent($insightsView),
         );
 
+        // plain tabs evaluate no tab condition, so the tab is only added while a request workflow covers products
+        if ([] !== $this->requestWorkflowResolver->resolveTemplateKeysWithWorkflow(ProductInterface::RESOURCE_KEY, ProductInterface::TEMPLATE_TYPE)) {
+            $viewCollection->add(
+                $this->viewBuilderFactory
+                    ->createListViewBuilder($insightsView . '.workflow_transition_requests', '/workflow-transition-requests')
+                    ->setTabTitle('sulu_content.workflow_transition_request.requests_for_publishing')
+                    ->setTabOrder(6145)
+                    ->setResourceKey('workflow_transition_requests')
+                    ->setListKey('workflow_transition_requests')
+                    ->addListAdapters(['table'])
+                    ->addAdapterOptions(['table' => ['skin' => 'flat']])
+                    ->disableTabGap()
+                    ->disableSearching()
+                    ->disableSelection()
+                    ->disableColumnOptions()
+                    ->disableFiltering()
+                    ->addRequestParameters(['resourceKey' => ProductInterface::RESOURCE_KEY])
+                    ->addRouterAttributesToListRequest(['id' => 'resourceId', 'locale'])
+                    ->addItemActions([new ListItemAction('review_workflow_transition_request')])
+                    ->setParent($insightsView),
+            );
+        }
+
         if ($this->activityViewBuilderFactory->hasActivityListPermission()) {
             $viewCollection->add(
                 $this->activityViewBuilderFactory
@@ -371,45 +398,6 @@ class ProductAdmin extends Admin
         }
         if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
             $toolbarActions[] = new ToolbarAction('sulu_admin.publishing');
-        }
-
-        return $toolbarActions;
-    }
-
-    /**
-     * Variants have no request for publish, so the save entries are listed by hand. Products send no
-     * `_permissions`, so each entry is gated by the permission here.
-     *
-     * @return ToolbarAction[]
-     */
-    private function getVariantFormToolbarActions(bool $edit): array
-    {
-        $canPublish = $this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::LIVE);
-
-        $saveActions = [
-            new ToolbarAction('sulu_admin.save', ['label' => 'sulu_admin.save_draft', 'options' => ['action' => 'draft']]),
-        ];
-        if ($canPublish) {
-            $saveActions[] = new ToolbarAction('sulu_admin.save', ['label' => 'sulu_admin.save_publish', 'options' => ['action' => 'publish']]);
-        }
-        if ($edit && $canPublish) {
-            $saveActions[] = new ToolbarAction('sulu_admin.publish');
-        }
-
-        $toolbarActions = [new DropdownToolbarAction('sulu_admin.save', 'su-save', $saveActions)];
-
-        if (!$edit) {
-            return $toolbarActions;
-        }
-
-        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
-            $toolbarActions[] = new ToolbarAction('sulu_admin.delete');
-        }
-        if ($canPublish) {
-            $toolbarActions[] = new DropdownToolbarAction('sulu_admin.edit', 'su-pen', [
-                new ToolbarAction('sulu_admin.delete_draft'),
-                new ToolbarAction('sulu_admin.set_unpublished'),
-            ]);
         }
 
         return $toolbarActions;

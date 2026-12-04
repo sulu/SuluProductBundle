@@ -25,6 +25,7 @@ use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Component\Security\Authorization\SecurityCondition;
 use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
+use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -68,11 +69,29 @@ final class ProductVariantController implements SecuredControllerInterface
 {
     use HandleTrait;
 
-    /**
-     * Variants have no request for publish, so no approval can stand in for the live permission.
-     */
-    private const LIVE_ACTIONS = [
+    private const SAVE_ACTIONS = [
+        'draft',
         WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH,
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW,
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT,
+    ];
+
+    private const TRIGGER_ACTIONS = [
+        WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH,
+        WorkflowInterface::WORKFLOW_TRANSITION_UNPUBLISH,
+        WorkflowInterface::WORKFLOW_TRANSITION_REMOVE_DRAFT,
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW,
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT,
+        WorkflowInterface::WORKFLOW_TRANSITION_CANCEL_REVIEW,
+        WorkflowInterface::WORKFLOW_TRANSITION_CANCEL_REVIEW_DRAFT,
+        WorkflowInterface::WORKFLOW_TRANSITION_REJECT,
+        WorkflowInterface::WORKFLOW_TRANSITION_REJECT_DRAFT,
+    ];
+
+    /**
+     * The content workflow guards publish itself, because an approved request stands in for the live permission there.
+     */
+    private const LIVE_TRIGGER_ACTIONS = [
         WorkflowInterface::WORKFLOW_TRANSITION_UNPUBLISH,
         WorkflowInterface::WORKFLOW_TRANSITION_REMOVE_DRAFT,
     ];
@@ -107,6 +126,7 @@ final class ProductVariantController implements SecuredControllerInterface
         // the publish and ghost indicators are rendered from these, whether or not the list requests them
         $listBuilder->addSelectField($fieldDescriptors['published']);
         $listBuilder->addSelectField($fieldDescriptors['publishedState']);
+        $listBuilder->addSelectField($fieldDescriptors['workflowPlace']);
         $listBuilder->addSelectField($fieldDescriptors['ghostLocale']);
         $listBuilder->setParameter('locale', $locale);
         $listBuilder->where($fieldDescriptors['parent'], $parentId);
@@ -227,7 +247,7 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'Invalid attribute value provided.'], 400);
         }
 
-        return $this->publishWhenRequested($request, $action, $variant->getUuid())
+        return $this->applySaveAction($request, $action, $variant->getUuid())
             ?? $this->renderVariant($request, $parentId, $variant->getUuid(), $family)->setStatusCode(201);
     }
 
@@ -257,7 +277,7 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'Invalid attribute value provided.'], 400);
         }
 
-        return $this->publishWhenRequested($request, $action, $id)
+        return $this->applySaveAction($request, $action, $id)
             ?? $this->renderVariant($request, $parentId, $id, $family);
     }
 
@@ -281,11 +301,13 @@ final class ProductVariantController implements SecuredControllerInterface
         $this->assertVariantOwnedByParent($parentId, $id);
 
         $action = $request->query->getString('action');
-        if (!\in_array($action, self::LIVE_ACTIONS, true)) {
-            return $this->unsupportedAction($action, self::LIVE_ACTIONS);
+        if (!\in_array($action, self::TRIGGER_ACTIONS, true)) {
+            return $this->unsupportedAction($action, self::TRIGGER_ACTIONS);
         }
 
-        $this->checkLivePermission($request);
+        if (\in_array($action, self::LIVE_TRIGGER_ACTIONS, true)) {
+            $this->checkLivePermission($request);
+        }
 
         return $this->applyTransition($request, $id, $action) ?? $this->getAction($request, $parentId, $id);
     }
@@ -314,14 +336,13 @@ final class ProductVariantController implements SecuredControllerInterface
     }
 
     /**
-     * Answers before anything is written, so a retry of a refused save creates nothing twice.
+     * Answers before anything is written, so a retry of a refused save creates nothing twice. Only the content
+     * workflow can refuse a request for review, which happens after the save, as for pages and articles.
      */
     private function refuseSaveAction(Request $request, string $action, string $parentId): ?Response
     {
-        $saveActions = ['draft', WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH];
-
-        if (!\in_array($action, $saveActions, true)) {
-            return $this->unsupportedAction($action, $saveActions);
+        if (!\in_array($action, self::SAVE_ACTIONS, true)) {
+            return $this->unsupportedAction($action, self::SAVE_ACTIONS);
         }
 
         if (WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH !== $action) {
@@ -346,9 +367,9 @@ final class ProductVariantController implements SecuredControllerInterface
         return null;
     }
 
-    private function publishWhenRequested(Request $request, string $action, string $id): ?Response
+    private function applySaveAction(Request $request, string $action, string $id): ?Response
     {
-        if (WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH !== $action) {
+        if ('draft' === $action) {
             return null;
         }
 
@@ -357,7 +378,12 @@ final class ProductVariantController implements SecuredControllerInterface
 
     private function applyTransition(Request $request, string $id, string $transition): ?Response
     {
-        $message = new ApplyWorkflowTransitionProductMessage(['uuid' => $id], $this->getLocale($request), $transition);
+        $message = new ApplyWorkflowTransitionProductMessage(
+            ['uuid' => $id],
+            $this->getLocale($request),
+            $transition,
+            $this->getWorkflowTransitionRequestData($request),
+        );
 
         try {
             $this->handle(new Envelope($message, [new EnableFlushStamp()]));
@@ -366,6 +392,15 @@ final class ProductVariantController implements SecuredControllerInterface
         }
 
         return null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function getWorkflowTransitionRequestData(Request $request): array
+    {
+        /** @var array<string, mixed> */
+        return $request->request->all(ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_REQUEST_KEY);
     }
 
     /**
@@ -416,6 +451,9 @@ final class ProductVariantController implements SecuredControllerInterface
     private function buildData(Request $request, string $parentId, ProductFamilyInterface $family): array
     {
         $requestData = $request->request->all();
+        // read here as well, so a malformed value is refused with a 400 before anything is saved
+        $this->getWorkflowTransitionRequestData($request);
+        unset($requestData[ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_REQUEST_KEY]);
 
         $data = \array_replace(
             $requestData,
