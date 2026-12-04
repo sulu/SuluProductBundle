@@ -13,6 +13,7 @@ namespace Sulu\Product\Application\MessageHandler;
 
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
+use Sulu\Content\Application\WorkflowTransitionRequest\ActiveWorkflowTransitionRequestProviderInterface;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
@@ -34,6 +35,7 @@ final class ApplyWorkflowTransitionProductMessageHandler
         private ContentWorkflowInterface $contentWorkflow,
         private DomainEventCollectorInterface $domainEventCollector,
         private ProductVariantUnpublisher $variantUnpublisher,
+        private ?ActiveWorkflowTransitionRequestProviderInterface $activeWorkflowTransitionRequestProvider = null,
     ) {
     }
 
@@ -67,9 +69,14 @@ final class ApplyWorkflowTransitionProductMessageHandler
             $this->assertParentIsPublished($product, $locale);
         }
 
-        $this->contentWorkflow->apply($product, ['locale' => $locale], $transitionName);
+        // The publish closes the request, so it is looked up before and read by the event afterwards.
+        $workflowTransitionRequest = WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH === $transitionName
+            ? $this->activeWorkflowTransitionRequestProvider?->find(ProductInterface::RESOURCE_KEY, $product->getUuid(), $locale)
+            : null;
 
-        $this->domainEventCollector->collect(new ProductWorkflowTransitionAppliedEvent($product, $transitionName, $locale));
+        $this->contentWorkflow->apply($product, ['locale' => $locale], $transitionName, $message->getWorkflowTransitionRequestData());
+
+        $this->domainEventCollector->collect(new ProductWorkflowTransitionAppliedEvent($product, $transitionName, $locale, $workflowTransitionRequest));
 
         // publishing the product leaves its variants as they are
         if (WorkflowInterface::WORKFLOW_TRANSITION_UNPUBLISH === $transitionName) {

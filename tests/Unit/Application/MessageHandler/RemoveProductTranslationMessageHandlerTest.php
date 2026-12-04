@@ -27,6 +27,7 @@ use Sulu\Product\Domain\Event\ProductTranslationRemovedEvent;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class RemoveProductTranslationMessageHandlerTest extends TestCase
 {
@@ -52,6 +53,7 @@ class RemoveProductTranslationMessageHandlerTest extends TestCase
                 $this->productRepository->reveal(),
                 $this->prophesize(ContentWorkflowInterface::class)->reveal(),
                 $this->domainEventCollector->reveal(),
+                $this->prophesize(EventDispatcherInterface::class)->reveal(),
             ),
             null,
         );
