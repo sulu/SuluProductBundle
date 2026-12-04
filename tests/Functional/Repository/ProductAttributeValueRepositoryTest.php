@@ -168,6 +168,22 @@ class ProductAttributeValueRepositoryTest extends SuluTestCase
         $this->assertCount(2, $this->repository->findBy(['attribute' => $attribute]));
     }
 
+    public function testAValueLongerThan255CharactersIsStoredInFull(): void
+    {
+        $text = \str_repeat("IEC 61076-2-103 · 10 mm²\n", 50);
+
+        $attribute = $this->createAttribute();
+        [, $dimensionContent] = $this->createProductWithDimensionContent(null, 'live', 0);
+        $this->createValue($attribute, $dimensionContent, $text);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $results = $this->repository->findBy(['attribute' => $attribute]);
+
+        $this->assertCount(1, $results);
+        $this->assertSame($text, $results[0]->getText());
+    }
+
     public function testTwoRowsOfOneOptionAreRejected(): void
     {
         $attribute = $this->createMultiOptionsAttribute();
