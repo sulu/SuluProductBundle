@@ -150,6 +150,7 @@ use Sulu\Product\Infrastructure\Sulu\Content\PropertyResolver\ProductFamilySelec
 use Sulu\Product\Infrastructure\Sulu\Content\PropertyResolver\ProductSelectionPropertyResolver;
 use Sulu\Product\Infrastructure\Sulu\Content\PropertyResolver\SingleProductFamilySelectionPropertyResolver;
 use Sulu\Product\Infrastructure\Sulu\Content\PropertyResolver\SingleProductSelectionPropertyResolver;
+use Sulu\Product\Infrastructure\Sulu\Content\RequestWorkflow\ProductSubmitTransitionSubscriber;
 use Sulu\Product\Infrastructure\Sulu\Content\RequestWorkflow\VariantRequestWorkflowResolver;
 use Sulu\Product\Infrastructure\Sulu\Content\Resolver\ProductResolver;
 use Sulu\Product\Infrastructure\Sulu\Content\ResourceLoader\ProductFamilyResourceLoader;
@@ -668,6 +669,7 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_content.content_workflow'),
                 new Reference('sulu_activity.domain_event_collector'),
                 new Reference('sulu_product.product_variant_unpublisher'),
+                new Reference('sulu_content.workflow_transition_request_creator', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ])
             ->tag('messenger.message_handler');
 
@@ -1390,6 +1392,17 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_activity.domain_event_dispatcher'),
             ])
             ->tag('kernel.event_subscriber');
+
+        // Request workflow
+        $services->set('sulu_product.product_submit_transition_subscriber')
+            ->class(ProductSubmitTransitionSubscriber::class)
+            ->args([
+                new Reference('sulu_content.content_workflow'),
+                new Reference('sulu_content.content_metadata_inspector'),
+                new Reference('sulu_product.product_repository'),
+            ])
+            ->tag('kernel.event_subscriber')
+            ->tag('sulu.context', ['context' => 'admin']);
 
         // Cache Invalidation
         $services->set('sulu_product.product_cache_invalidation_subscriber')

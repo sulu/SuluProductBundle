@@ -376,7 +376,7 @@ class ProductControllerTest extends SuluTestCase
         $this->assertSame('published', $data['workflowPlace']);
     }
 
-    public function testPostRequestsAReviewOfTheCreatedProduct(): void
+    public function testPostCreatesARequestThatTheSubmitMovesIntoReview(): void
     {
         self::purgeDatabase();
         $familyId = $this->createProductFamily();
@@ -397,9 +397,26 @@ class ProductControllerTest extends SuluTestCase
         $response = $this->client->getResponse();
         $this->assertHttpStatusCode(201, $response);
 
+        /** @var array{id: string, workflowPlace: string, activeWorkflowTransitionRequest: array{id: string, place: string}} $data */
         $data = \json_decode((string) $response->getContent(), true);
-        $this->assertIsArray($data);
-        $this->assertSame('review', $data['workflowPlace']);
+        $this->assertSame('unpublished', $data['workflowPlace'], 'The click only creates the request.');
+        $this->assertSame('created', $data['activeWorkflowTransitionRequest']['place']);
+
+        $this->client->request(
+            'POST',
+            '/admin/api/workflow-transition-requests/' . $data['activeWorkflowTransitionRequest']['id'] . '.json?action=submit',
+            [],
+            [],
+            [],
+            \json_encode(['message' => 'Please check']) ?: null,
+        );
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        $this->client->request('GET', '/admin/api/products/' . $data['id'] . '.json?locale=en');
+
+        /** @var array{workflowPlace: string} $product */
+        $product = \json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertSame('review', $product['workflowPlace'], 'The submit moves the product into review.');
     }
 
     public function testPostProductWithVariantsWithoutUrlCreatesNoRoute(): void

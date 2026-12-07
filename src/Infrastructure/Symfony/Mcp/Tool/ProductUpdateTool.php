@@ -156,7 +156,7 @@ final class ProductUpdateTool
                 if ($validationError = $this->blockDataValidator->validateContentTree($normalizedContent, 'product', $templateKey)) {
                     return $validationError;
                 }
-                $assigned = $this->assignBlockIds($normalizedContent, $this->blockIdGenerator);
+                $assigned = $this->stringifyKeys($this->assignBlockIds($normalizedContent, $this->blockIdGenerator));
 
                 // Links in "content" would skip the resolver that rejects variants and unknown products.
                 $associations ??= \is_array($assigned['associations'] ?? null) ? $assigned['associations'] : null;
