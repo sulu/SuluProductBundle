@@ -1709,15 +1709,6 @@ class ProductRepositoryTest extends SuluTestCase
         $this->assertSame($queriesBefore + 2, $this->countSelectQueries(), 'the product and the values');
     }
 
-    public function testSelectProductAttributesNeedsTheProductContent(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        $this->repository->findOneBy(['uuid' => '00000000-0000-0000-0000-000000000000'], [
-            ProductRepositoryInterface::SELECT_PRODUCT_ATTRIBUTES => true,
-        ]);
-    }
-
     public function testSelectProductAttributesWithoutProductsLoadsNothing(): void
     {
         $queriesBefore = $this->countSelectQueries();
@@ -1728,10 +1719,6 @@ class ProductRepositoryTest extends SuluTestCase
         $this->assertSame($queriesBefore + 1, $this->countSelectQueries());
     }
 
-    /**
-     * The associations and the additional webspaces of several products load in one query each, so
-     * the mergers read them without a query per dimension content.
-     */
     public function testSelectProductAssociationsAndAdditionalWebspacesLoadSeveralProductsInOneQueryEach(): void
     {
         $target = $this->createAndPersistProduct('TARGET');
@@ -1776,7 +1763,6 @@ class ProductRepositoryTest extends SuluTestCase
         $this->assertSame($queriesBefore + 3, $this->countSelectQueries(), 'the products, the associations and the webspaces');
     }
 
-    /** A product loaded earlier in the request keeps its collections, loading it again does not query them. */
     public function testSelectProductAssociationsSkipsCollectionsAlreadyLoaded(): void
     {
         $target = $this->createAndPersistProduct('TARGET');
@@ -1815,8 +1801,7 @@ class ProductRepositoryTest extends SuluTestCase
         }
     }
 
-    /** The families of several products load with their translations in one query, so each product reads its family's name without one. */
-    public function testSelectProductFamilyTranslationsLoadsTheFamiliesOfSeveralProductsInOneQuery(): void
+    public function testSelectProductFamilyTranslationsLoadsTheFamiliesOfSeveralProductsInOneQueryEach(): void
     {
         $uuids = [];
         foreach (['Sofa', 'Chair'] as $name) {
@@ -1879,6 +1864,7 @@ class ProductRepositoryTest extends SuluTestCase
      */
     public static function provideCollectionSelects(): iterable
     {
+        yield 'attributes' => [ProductRepositoryInterface::SELECT_PRODUCT_ATTRIBUTES];
         yield 'associations' => [ProductRepositoryInterface::SELECT_PRODUCT_ASSOCIATIONS];
         yield 'additional webspaces' => [ProductRepositoryInterface::SELECT_PRODUCT_ADDITIONAL_WEBSPACES];
         yield 'family translations' => [ProductRepositoryInterface::SELECT_PRODUCT_FAMILY_TRANSLATIONS];

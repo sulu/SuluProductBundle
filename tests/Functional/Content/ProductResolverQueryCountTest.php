@@ -110,7 +110,6 @@ class ProductResolverQueryCountTest extends SuluTestCase
         self::assertSame($queriesForTwo, $queriesForTwenty);
     }
 
-    /** The loader loads what the mergers read, so the stored collections merge without a query. */
     public function testLoadedProductsMergeTheirCollectionsWithoutFurtherQueries(): void
     {
         self::purgeDatabase();
@@ -161,18 +160,16 @@ class ProductResolverQueryCountTest extends SuluTestCase
         self::assertSame($queriesBefore, $this->countSelectQueries(), 'merging must not query');
     }
 
-    /** The labels, group and options of the attributes are only loaded for a list that asks for `product.attributes`. */
-    public function testTheLoaderLoadsTheAttributeLabelsOnlyWhenTheListRequestsThem(): void
+    /** The labels, group and options of the attributes are loaded with the products, `product.attributes` reads them. */
+    public function testTheLoaderLoadsTheAttributeLabelsWithTheProducts(): void
     {
         self::purgeDatabase();
         $family = $this->createFamily('sofa', $this->createAttributes());
         $uuid = $this->createProduct(ProductInterface::TYPE_PRODUCT, 'SOFA', $family)->getUuid();
         $this->entityManager->flush();
+        $this->entityManager->clear();
 
-        $queriesWithoutAttributes = $this->countQueriesLoading($uuid, ['title' => 'product.title']);
-        $queriesWithAttributes = $this->countQueriesLoading($uuid, ['title' => 'product.title', 'attributes' => 'product.attributes']);
-
-        self::assertSame($queriesWithoutAttributes + 2, $queriesWithAttributes, 'the attribute labels, groups and options, which also load the attributes');
+        $this->getProductResourceLoader()->load([$uuid], 'de', ['properties' => ['title' => 'product.title']]);
 
         $queriesBefore = $this->countSelectQueries();
         $product = $this->entityManager->find(ProductInterface::class, $uuid);
@@ -187,20 +184,7 @@ class ProductResolverQueryCountTest extends SuluTestCase
 
         \ksort($labels);
         self::assertSame(['fabric' => ['Bezug', 'Maße'], 'width' => ['Breite', 'Maße']], $labels);
-        self::assertSame($queriesBefore, $this->countSelectQueries(), 'a list with `product.attributes` loads the labels with the product');
-    }
-
-    /**
-     * @param array<string, string> $properties
-     */
-    private function countQueriesLoading(string $uuid, array $properties): int
-    {
-        $this->entityManager->clear();
-        $queriesBefore = $this->countSelectQueries();
-
-        $this->getProductResourceLoader()->load([$uuid], 'de', ['properties' => $properties]);
-
-        return $this->countSelectQueries() - $queriesBefore;
+        self::assertSame($queriesBefore, $this->countSelectQueries(), 'the labels are loaded with the product');
     }
 
     /**

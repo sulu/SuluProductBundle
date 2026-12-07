@@ -47,14 +47,14 @@ interface ProductRepositoryInterface
     public const SELECT_PRODUCT_ATTRIBUTES = 'with-product-attributes';
 
     /**
-     * Load the associations, respectively the additional webspaces, of the product's dimension
-     * contents in one own query each, for every product at once.
+     * Loads the associations, or the additional webspaces, of the dimension contents of all loaded
+     * products in one query each.
      */
     public const SELECT_PRODUCT_ASSOCIATIONS = 'with-product-associations';
     public const SELECT_PRODUCT_ADDITIONAL_WEBSPACES = 'with-product-additional-webspaces';
 
     /**
-     * Loads the families of the product's dimension contents with their translations in one own query.
+     * Loads the families of the dimension contents and their translations, one query each.
      */
     public const SELECT_PRODUCT_FAMILY_TRANSLATIONS = 'with-product-family-translations';
 
