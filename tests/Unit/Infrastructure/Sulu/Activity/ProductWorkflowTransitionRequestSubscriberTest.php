@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sulu\Product\Tests\Unit\Infrastructure\Sulu\Activity;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -21,8 +22,13 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Bundle\ActivityBundle\Application\Dispatcher\DomainEventDispatcherInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestActionEvent;
+use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
+use Sulu\Product\Domain\Event\ProductWorkflowTransitionAppliedEvent;
 use Sulu\Product\Domain\Event\ProductWorkflowTransitionRequestEvent;
+use Sulu\Product\Domain\Model\Product;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Infrastructure\Sulu\Activity\ProductWorkflowTransitionRequestSubscriber;
@@ -112,6 +118,35 @@ class ProductWorkflowTransitionRequestSubscriberTest extends TestCase
         ));
     }
 
+    #[DataProvider('provideSubmittedPlaces')]
+    public function testLogsTheTransitionToReviewWhenTheRequestIsSubmitted(string $place, string $transition): void
+    {
+        $product = new Product('resource-1');
+        $this->addDraft($product, 'en', WorkflowInterface::WORKFLOW_PLACE_REVIEW_DRAFT);
+        $this->addDraft($product, 'de', $place);
+        $this->productRepository->findOneBy(Argument::cetera())->willReturn($product);
+
+        $this->domainEventCollector->collect(Argument::that(
+            static fn (object $event) => $event instanceof ProductWorkflowTransitionAppliedEvent
+                && $transition === $event->getWorkflowTransitionName()
+                && 'de' === $event->getResourceLocale(),
+        ))->shouldBeCalledOnce();
+
+        $this->subscriber->onWorkflowTransitionRequestAction(new WorkflowTransitionRequestActionEvent(
+            new WorkflowTransitionRequest(ProductInterface::RESOURCE_KEY, 'resource-1', 'de', 'default'),
+            WorkflowTransitionRequestActionEvent::SUBMITTED,
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideSubmittedPlaces(): iterable
+    {
+        yield 'review' => [WorkflowInterface::WORKFLOW_PLACE_REVIEW, WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW];
+        yield 'review draft' => [WorkflowInterface::WORKFLOW_PLACE_REVIEW_DRAFT, WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT];
+    }
+
     public function testIgnoresOtherResourceKeys(): void
     {
         $this->productRepository->findOneBy(Argument::cetera())->shouldNotBeCalled();
@@ -134,5 +169,14 @@ class ProductWorkflowTransitionRequestSubscriberTest extends TestCase
             WorkflowTransitionRequestActionEvent::VALIDATED,
             ['approved' => 1, 'rejected' => 0],
         ));
+    }
+
+    private function addDraft(Product $product, string $locale, string $place): void
+    {
+        $dimensionContent = new ProductDimensionContent($product);
+        $dimensionContent->setStage(DimensionContentInterface::STAGE_DRAFT);
+        $dimensionContent->setLocale($locale);
+        $dimensionContent->setWorkflowPlace($place);
+        $product->addDimensionContent($dimensionContent);
     }
 }

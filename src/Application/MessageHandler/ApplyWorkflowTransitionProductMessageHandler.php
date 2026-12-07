@@ -13,6 +13,7 @@ namespace Sulu\Product\Application\MessageHandler;
 
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
+use Sulu\Content\Application\WorkflowTransitionRequest\WorkflowTransitionRequestCreator;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
@@ -34,6 +35,7 @@ final class ApplyWorkflowTransitionProductMessageHandler
         private ContentWorkflowInterface $contentWorkflow,
         private DomainEventCollectorInterface $domainEventCollector,
         private ProductVariantUnpublisher $variantUnpublisher,
+        private ?WorkflowTransitionRequestCreator $workflowTransitionRequestCreator = null,
     ) {
     }
 
@@ -62,6 +64,17 @@ final class ApplyWorkflowTransitionProductMessageHandler
                 ],
             ]
         );
+
+        // The click only creates the request; its submit moves the product into review and logs the activity.
+        // Without the admin context there is no creator, so the transition applies directly.
+        if (null !== $this->workflowTransitionRequestCreator && \in_array($transitionName, [
+            WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW,
+            WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT,
+        ], true)) {
+            $this->workflowTransitionRequestCreator->create($product, $locale);
+
+            return $product;
+        }
 
         if (WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH === $transitionName) {
             $this->assertParentIsPublished($product, $locale);

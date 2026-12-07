@@ -13,14 +13,18 @@ declare(strict_types=1);
 
 namespace Sulu\Product\Tests\Unit\Application\MessageHandler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
+use Sulu\Content\Application\WorkflowTransitionRequest\WorkflowTransitionRequestCreator;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Content\Domain\Model\WorkflowInterface;
+use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Sulu\Product\Application\Message\ApplyWorkflowTransitionProductMessage;
 use Sulu\Product\Application\MessageHandler\ApplyWorkflowTransitionProductMessageHandler;
 use Sulu\Product\Application\Workflow\ProductVariantUnpublisher;
@@ -200,5 +204,60 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
             ->shouldBeCalledOnce();
 
         $this->assertSame($variant, ($this->handler)(new ApplyWorkflowTransitionProductMessage(['uuid' => 'variant-uuid'], 'en', 'publish')));
+    }
+
+    #[DataProvider('provideRequestTransitions')]
+    public function testARequestForReviewOnlyCreatesTheRequest(string $transition): void
+    {
+        $product = new Product('prod-uuid');
+        $this->productRepository->getOneBy(Argument::cetera())->willReturn($product);
+
+        $creator = $this->prophesize(WorkflowTransitionRequestCreator::class);
+        $creator->create($product, 'en')
+            ->shouldBeCalledOnce()
+            ->willReturn(new WorkflowTransitionRequest(ProductInterface::RESOURCE_KEY, 'prod-uuid', 'en', 'default'));
+        $this->contentWorkflow->apply(Argument::cetera())->shouldNotBeCalled();
+        $this->domainEventCollector->collect(Argument::cetera())->shouldNotBeCalled();
+
+        $handler = new ApplyWorkflowTransitionProductMessageHandler(
+            $this->productRepository->reveal(),
+            $this->contentWorkflow->reveal(),
+            $this->domainEventCollector->reveal(),
+            new ProductVariantUnpublisher(
+                $this->productRepository->reveal(),
+                $this->contentWorkflow->reveal(),
+                $this->domainEventCollector->reveal(),
+            ),
+            $creator->reveal(),
+        );
+
+        $this->assertSame($product, $handler(new ApplyWorkflowTransitionProductMessage(['uuid' => 'prod-uuid'], 'en', $transition)));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideRequestTransitions(): iterable
+    {
+        yield 'request for review' => [WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW];
+        yield 'request for review draft' => [WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT];
+    }
+
+    public function testARequestForReviewWithoutACreatorAppliesTheTransition(): void
+    {
+        $product = new Product('prod-uuid');
+        $this->productRepository->getOneBy(Argument::cetera())->willReturn($product);
+
+        $this->contentWorkflow->apply($product, ['locale' => 'en'], WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW)
+            ->shouldBeCalledOnce()
+            ->willReturn(new ProductDimensionContent($product));
+        $this->domainEventCollector->collect(Argument::type(ProductWorkflowTransitionAppliedEvent::class))
+            ->shouldBeCalledOnce();
+
+        $this->assertSame($product, ($this->handler)(new ApplyWorkflowTransitionProductMessage(
+            ['uuid' => 'prod-uuid'],
+            'en',
+            WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW,
+        )));
     }
 }
