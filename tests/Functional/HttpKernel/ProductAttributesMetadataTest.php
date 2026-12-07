@@ -130,7 +130,7 @@ class ProductAttributesMetadataTest extends SuluTestCase
         foreach (['product', 'product_with_variants'] as $productType) {
             $this->assertStringContainsString(
                 '"if":{"type":"object","properties":{"productFamily":{"const":"' . $family['id'] . '"},"type":{"const":"' . $productType . '"}},"required":["productFamily","type"]},'
-                . '"then":{"type":"object","properties":{"attributes":{"type":"object","properties":{"' . $weightUuid . '":{"type":"string","minLength":1,"maxLength":255}},"required":["' . $weightUuid . '"]}},"required":["attributes"]}',
+                . '"then":{"type":"object","properties":{"attributes":{"type":"object","properties":{"' . $weightUuid . '":{"type":"string","minLength":1}},"required":["' . $weightUuid . '"]}},"required":["attributes"]}',
                 $encoded,
                 'a shared attribute is validated for both product types',
             );
