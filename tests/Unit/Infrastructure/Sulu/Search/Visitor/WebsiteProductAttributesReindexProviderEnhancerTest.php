@@ -88,24 +88,51 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
         $this->assertSame(['temperature: ≤ 9'], $document['content'], 'Without a translated label the key is used.');
     }
 
-    public function testAFilterableRangeAddsNoFilterField(): void
+    /**
+     * @return iterable<string, array{float|null, float|null, array<string, mixed>, list<float>|null}>
+     */
+    public static function rangeFilterProvider(): iterable
+    {
+        yield 'both bounds' => [-20.0, 60.0, ['min' => -50, 'max' => 150], [-20.0, 60.0]];
+        yield 'from only takes the max' => [5.0, null, ['min' => -50, 'max' => 150], [5.0, 150.0]];
+        yield 'to only takes the min' => [null, 7.5, ['min' => '-50', 'max' => 150], [-50.0, 7.5]];
+        yield 'from only without a max' => [5.0, null, [], [5.0]];
+        yield 'to only without a min' => [null, 7.5, [], [7.5]];
+        yield 'no bound' => [null, null, ['min' => -50, 'max' => 150], null];
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     * @param list<float>|null $expected
+     */
+    #[DataProvider('rangeFilterProvider')]
+    public function testAFilterableRangeAddsBothBoundsToItsFilterField(?float $from, ?float $to, array $config, ?array $expected): void
+    {
+        $document = $this->enhanceDocument(
+            [
+                $this->valueRow('range-1', 'from', $from),
+                $this->valueRow('range-1', 'to', $to),
+            ],
+            [['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_NUMBER_RANGE, 'filterable' => true, 'config' => $config, 'defaultLocale' => null]],
+        );
+
+        $this->assertIsArray($document['product']);
+        $this->assertSame(null === $expected ? [] : ['temperature' => $expected], $document['product']['attributes_numeric_values']);
+    }
+
+    public function testANonFilterableRangeAddsNoFilterField(): void
     {
         $document = $this->enhanceDocument(
             [
                 $this->valueRow('range-1', 'from', -20.0),
                 $this->valueRow('range-1', 'to', 60.0),
-                $this->valueRow('number-1', 'value', 2.5),
             ],
-            [
-                ['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_NUMBER_RANGE, 'filterable' => true, 'config' => [], 'defaultLocale' => null],
-                ['uuid' => 'number-1', 'key' => 'weight', 'type' => AttributeInterface::TYPE_NUMBER, 'filterable' => true, 'config' => [], 'defaultLocale' => null],
-            ],
+            [['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_NUMBER_RANGE, 'filterable' => false, 'config' => [], 'defaultLocale' => null]],
         );
 
         $this->assertIsArray($document['product']);
-        $this->assertSame(['weight' => [2.5]], $document['product']['attributes_numeric_values']);
-        $this->assertSame([], $document['product']['attributes_text_values']);
-        $this->assertSame(['temperature: -20 – 60', 'weight: 2.5'], $document['content']);
+        $this->assertSame([], $document['product']['attributes_numeric_values']);
+        $this->assertSame(['temperature: -20 – 60'], $document['content']);
     }
 
     public function testMultiOptionsAddsItsLabelAndOptionNamesToTheContent(): void

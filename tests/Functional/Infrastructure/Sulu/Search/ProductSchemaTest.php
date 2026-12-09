@@ -51,7 +51,7 @@ class ProductSchemaTest extends SuluTestCase
         $this->assertTrue($product->fields['attributes_text_values']->multiple);
     }
 
-    public function testOnlyFilterableNumberAndDateAttributesBecomeIndexFields(): void
+    public function testOnlyFilterableNumberRangeAndDateAttributesBecomeIndexFields(): void
     {
         self::purgeDatabase();
         $container = self::getContainer();
@@ -68,6 +68,7 @@ class ProductSchemaTest extends SuluTestCase
         foreach ([
             ['weight', AttributeInterface::TYPE_NUMBER, true],
             ['delivered', AttributeInterface::TYPE_DATE, true],
+            ['temperature', AttributeInterface::TYPE_NUMBER_RANGE, true],
             ['length', AttributeInterface::TYPE_NUMBER, false],
             ['colour', AttributeInterface::TYPE_OPTION_SINGLE, true],
             ['note', AttributeInterface::TYPE_TEXT_SINGLE_LINE, false],
@@ -88,6 +89,8 @@ class ProductSchemaTest extends SuluTestCase
         $this->assertInstanceOf(Field\FloatField::class, $fields['weight']);
         $this->assertTrue($fields['weight']->filterable);
         $this->assertInstanceOf(Field\FloatField::class, $fields['delivered']);
+        $this->assertInstanceOf(Field\FloatField::class, $fields['temperature']);
+        $this->assertTrue($fields['temperature']->multiple, 'A range stores both bounds.');
         $this->assertArrayNotHasKey('length', $fields, 'A number attribute with Filterable off gets no field.');
         $this->assertArrayNotHasKey('colour', $fields, 'An option attribute is filtered through the text values.');
         $this->assertArrayNotHasKey('note', $fields);

@@ -24,8 +24,8 @@ use Sulu\Product\Infrastructure\Sulu\Search\Visitor\WebsiteProductAttributesRein
 
 /**
  * Adds the `product` object field to the website index: the family, the text values of the
- * filterable options and boolean attributes, and one field per filterable number or date attribute;
- * a date is stored in the number column.
+ * filterable options and boolean attributes, and one field per filterable number, number range or
+ * date attribute; a date is stored in the number column.
  *
  * @internal
  */
@@ -33,6 +33,7 @@ final class ProductSchemaLoader implements LoaderInterface
 {
     private const NUMERIC_TYPES = [
         AttributeInterface::TYPE_NUMBER,
+        AttributeInterface::TYPE_NUMBER_RANGE,
         AttributeInterface::TYPE_DATE,
     ];
 

@@ -52,7 +52,7 @@
         </property>
 
         <property name="filterable" type="checkbox" colspan="2"
-                  disabledCondition='type != "number" &amp;&amp; type != "date" &amp;&amp; type != "option_single" &amp;&amp; type != "option_multi" &amp;&amp; type != "boolean"' multilingual="false">
+                  disabledCondition='type != "number" &amp;&amp; type != "number_range" &amp;&amp; type != "date" &amp;&amp; type != "option_single" &amp;&amp; type != "option_multi" &amp;&amp; type != "boolean"' multilingual="false">
             <meta>
                 <title>sulu_product.filterable</title>
             </meta>
