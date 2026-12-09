@@ -788,7 +788,7 @@ class AttributeControllerTest extends SuluTestCase
         return $data['options'];
     }
 
-    public function testRangeAttributeRoundTripsItsConfigAndIsNeverFilterable(): void
+    public function testRangeAttributeRoundTripsItsConfigAndFilterable(): void
     {
         self::purgeDatabase();
         $groupId = $this->createGroup();
@@ -835,7 +835,7 @@ class AttributeControllerTest extends SuluTestCase
         $this->assertSame('number_range', $data['type']);
         $this->assertSame($expectedName, $data['name']);
         $this->assertSame('temperature', $data['measurementFamily']);
-        $this->assertFalse($data['filterable'], 'A range has no filter field.');
+        $this->assertTrue($data['filterable']);
         $this->assertEquals($expectedConfig, $data['config']);
     }
 

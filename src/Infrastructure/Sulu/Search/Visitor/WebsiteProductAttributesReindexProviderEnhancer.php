@@ -42,6 +42,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *     labels: array<string, string>,
  *     defaultLocale: string|null,
  *     unit: string|null,
+ *     min: float|null,
+ *     max: float|null,
  *     options: array<string, array<string, string>>,
  * }
  *
@@ -143,7 +145,12 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                     }
                     break;
                 case AttributeInterface::TYPE_NUMBER_RANGE:
-                    $display = $this->formatRange($rows['from']['number'] ?? null, $rows['to']['number'] ?? null, $attribute['unit']);
+                    $from = $rows['from']['number'] ?? null;
+                    $to = $rows['to']['number'] ?? null;
+                    if ($filterable && (null !== $from || null !== $to)) {
+                        $numericValues[self::numericField($key)] = $this->rangeBounds($from ?? $attribute['min'], $to ?? $attribute['max']);
+                    }
+                    $display = $this->formatRange($from, $to, $attribute['unit']);
                     break;
                 case AttributeInterface::TYPE_DATE:
                     if (null !== $valueRow['number']) {
@@ -217,6 +224,18 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
         $display = \rtrim(\rtrim(\number_format($number, 10, '.', ''), '0'), '.');
 
         return null !== $unit ? $display . ' ' . $unit : $display;
+    }
+
+    /**
+     * Both bounds in one multi-valued field: `field <= x AND field >= x` then matches a range
+     * containing x, and `field <= b AND field >= a` one overlapping a to b. An open side takes the
+     * attribute's min or max; without one only the closed bound is stored.
+     *
+     * @return list<float>
+     */
+    private function rangeBounds(?float $from, ?float $to): array
+    {
+        return \array_values(\array_filter([$from, $to], static fn (?float $bound) => null !== $bound));
     }
 
     /**
@@ -373,6 +392,8 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
         $this->attributeDefinitions = [];
         foreach ($attributeRows as $row) {
             $unitKey = $row['config']['unit'] ?? null;
+            $min = $row['config']['min'] ?? null;
+            $max = $row['config']['max'] ?? null;
             $this->attributeDefinitions[$row['uuid']] = [
                 'key' => $row['key'],
                 'type' => $row['type'],
@@ -380,6 +401,8 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                 'labels' => $labels[$row['uuid']] ?? [],
                 'defaultLocale' => $row['defaultLocale'],
                 'unit' => \is_string($unitKey) ? $this->measurementRegistry->findUnit($unitKey)?->getSymbol() : null,
+                'min' => \is_numeric($min) ? (float) $min : null,
+                'max' => \is_numeric($max) ? (float) $max : null,
                 'options' => $options[$row['uuid']] ?? [],
             ];
         }
