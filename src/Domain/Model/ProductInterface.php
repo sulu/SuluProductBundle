@@ -25,6 +25,7 @@ interface ProductInterface extends AuditableInterface, ContentRichEntityInterfac
     public const TEMPLATE_TYPE = 'product';
     public const RESOURCE_KEY = 'products';
     public const FORM_KEY = 'product_details';
+    public const FORM_KEY_DOCUMENTS = 'product_documents';
     public const LIST_KEY = 'products';
 
     public const LIST_KEY_VARIANTS = 'product_variants';

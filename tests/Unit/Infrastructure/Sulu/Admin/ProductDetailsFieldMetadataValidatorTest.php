@@ -49,6 +49,13 @@ class ProductDetailsFieldMetadataValidatorTest extends TestCase
         $this->validator->validate(new FieldMetadata('details/' . $name), ProductInterface::FORM_KEY);
     }
 
+    public function testReservedFieldNameInTheDocumentsFormThrows(): void
+    {
+        $this->expectException(InvalidProductDetailsFieldException::class);
+
+        $this->validator->validate(new FieldMetadata('details/title'), ProductInterface::FORM_KEY_DOCUMENTS);
+    }
+
     public function testUnreservedFieldNamePasses(): void
     {
         $this->validator->validate(new FieldMetadata('details/documents'), ProductInterface::FORM_KEY);

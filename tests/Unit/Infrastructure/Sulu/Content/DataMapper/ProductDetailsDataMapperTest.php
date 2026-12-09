@@ -270,6 +270,61 @@ class ProductDetailsDataMapperTest extends TestCase
         $this->mapper->map($unloc, $loc, ['status' => 'sold_out']);
     }
 
+    public function testMapsFieldsOfTheDocumentsForm(): void
+    {
+        $this->givenFormMetadata([
+            'details/image' => ['type' => 'single_media_selection', 'multilingual' => false],
+        ]);
+
+        $field = new FieldMetadata('details/documents');
+        $field->setType('media_selection');
+        $field->setMultilingual(false);
+        $documentsMetadata = new FormMetadata();
+        $documentsMetadata->setKey(ProductInterface::FORM_KEY_DOCUMENTS);
+        $documentsMetadata->setItems(['details/documents' => $field]);
+        $this->formMetadataLoader->getMetadata(ProductInterface::FORM_KEY_DOCUMENTS, Argument::type('string'), [])
+            ->willReturn($documentsMetadata);
+
+        $unloc = $this->makeDimensionContent();
+        $loc = $this->makeDimensionContent();
+        $loc->setLocale('en');
+
+        $this->mapper->map($unloc, $loc, [
+            'details' => ['image' => ['id' => 5], 'documents' => ['ids' => [1, 2]]],
+        ]);
+
+        $this->assertSame([], $loc->getDetailsData());
+        $this->assertSame(
+            ['image' => ['id' => 5], 'documents' => ['ids' => [1, 2]]],
+            $unloc->getDetailsData(),
+        );
+    }
+
+    public function testAFieldOfTheDetailsFormKeepsItsDefinitionOverTheDocumentsForm(): void
+    {
+        $this->givenFormMetadata([
+            'details/documents' => ['type' => 'media_selection', 'multilingual' => true],
+        ]);
+
+        $field = new FieldMetadata('details/documents');
+        $field->setType('media_selection');
+        $field->setMultilingual(false);
+        $documentsMetadata = new FormMetadata();
+        $documentsMetadata->setKey(ProductInterface::FORM_KEY_DOCUMENTS);
+        $documentsMetadata->setItems(['details/documents' => $field]);
+        $this->formMetadataLoader->getMetadata(ProductInterface::FORM_KEY_DOCUMENTS, Argument::type('string'), [])
+            ->willReturn($documentsMetadata);
+
+        $unloc = $this->makeDimensionContent();
+        $loc = $this->makeDimensionContent();
+        $loc->setLocale('en');
+
+        $this->mapper->map($unloc, $loc, ['details' => ['documents' => ['ids' => [1]]]]);
+
+        $this->assertSame(['documents' => ['ids' => [1]]], $loc->getDetailsData());
+        $this->assertSame([], $unloc->getDetailsData());
+    }
+
     public function testSplitsDetailsBucketByMultilingualAndStoresVerbatim(): void
     {
         $this->givenFormMetadata([

@@ -26,10 +26,10 @@ class ProductVariantFormTest extends SuluTestCase
     }
 
     /**
-     * mapDetailsData() resolves `details/` fields against the product_details metadata, for
-     * variants too. A field named differently here matches nothing and is dropped on save.
+     * mapDetailsData() resolves `details/` fields against the product_details and product_documents
+     * metadata, for variants too. A field named differently here matches nothing and is dropped on save.
      */
-    public function testVariantDetailFieldsAreDeclaredInProductDetailsToo(): void
+    public function testVariantDetailFieldsAreDeclaredInAProductForm(): void
     {
         self::bootKernel();
 
@@ -40,17 +40,19 @@ class ProductVariantFormTest extends SuluTestCase
         $this->assertInstanceOf(FormMetadata::class, $variantForm);
         $productForm = $provider->getMetadata('product_details', 'en');
         $this->assertInstanceOf(FormMetadata::class, $productForm);
+        $documentsForm = $provider->getMetadata('product_documents', 'en');
+        $this->assertInstanceOf(FormMetadata::class, $documentsForm);
 
         $variantDetailFields = $this->detailFieldNames($variantForm);
         $this->assertNotSame([], $variantDetailFields, 'Expected the variant form to declare detail fields.');
 
-        $productDetailFields = $this->detailFieldNames($productForm);
+        $productDetailFields = [...$this->detailFieldNames($productForm), ...$this->detailFieldNames($documentsForm)];
 
         foreach ($variantDetailFields as $name) {
             $this->assertContains(
                 $name,
                 $productDetailFields,
-                \sprintf('Variant field "%s" is not declared in product_details and would never be persisted.', $name),
+                \sprintf('Variant field "%s" is not declared in product_details or product_documents and would never be persisted.', $name),
             );
         }
     }
