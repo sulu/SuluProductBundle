@@ -253,13 +253,15 @@ class ProductAdminTest extends TestCase
         $viewCollection = new ViewCollection();
         $this->admin->configureViews($viewCollection);
 
-        $this->assertCount(10, $viewCollection->all());
+        $this->assertCount(11, $viewCollection->all());
         $this->assertTrue($viewCollection->has(ProductAdmin::LIST_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::ADD_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::ADD_TABS_VIEW . '.details'));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW . '.details'));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW . '.variants'));
+        $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW . '.documents'));
+        $this->assertFalse($viewCollection->has(ProductAdmin::ADD_TABS_VIEW . '.documents'));
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_ADD_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'));
@@ -268,6 +270,25 @@ class ProductAdminTest extends TestCase
         $listView = $viewCollection->get(ProductAdmin::LIST_VIEW)->getView();
         $this->assertSame(['excludeVariants' => true], $listView->getOption('requestParameters'));
         $this->assertSame(['excludeVariants' => true], $listView->getOption('metadataRequestParameters'));
+    }
+
+    public function testDocumentsEditViewIsAFormOfTheProductResource(): void
+    {
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::EDIT)->willReturn(true);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::ADD)->willReturn(false);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::DELETE)->willReturn(false);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::LIVE)->willReturn(false);
+        $this->securityChecker->hasPermission(ActivityAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
+
+        $viewCollection = new ViewCollection();
+        $this->admin->configureViews($viewCollection);
+
+        $view = $viewCollection->get(ProductAdmin::EDIT_TABS_VIEW . '.documents')->getView();
+        $this->assertSame(FormViewBuilder::TYPE, $view->getType());
+        $this->assertSame(ProductInterface::RESOURCE_KEY, $view->getOption('resourceKey'));
+        $this->assertSame(ProductInterface::FORM_KEY_DOCUMENTS, $view->getOption('formKey'));
+        $this->assertSame(ProductAdmin::EDIT_TABS_VIEW, $view->getParent());
     }
 
     public function testDetailsEditViewRendersPreview(): void

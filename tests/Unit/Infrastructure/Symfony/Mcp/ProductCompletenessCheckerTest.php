@@ -232,8 +232,10 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $details = new FormMetadata();
         $details->addItem($this->field('details/image', 'single_media_selection'));
-        $details->addItem($this->field('details/documents', 'media_selection'));
         $details->addItem($this->field('details/shortDescription', 'text_editor'));
+
+        $documents = new FormMetadata();
+        $documents->addItem($this->field('details/documents', 'media_selection'));
 
         $excerpt = new FormMetadata();
         $excerpt->addItem($this->field('excerpt/title', 'text_line'));
@@ -241,6 +243,7 @@ final class ProductCompletenessCheckerTest extends TestCase
 
         return new ArrayMetadataProvider([
             ProductInterface::FORM_KEY => $details,
+            ProductInterface::FORM_KEY_DOCUMENTS => $documents,
             'content_excerpt_metadata' => $excerpt,
         ]);
     }

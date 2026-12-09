@@ -27,6 +27,12 @@ The same field is added invisibly to every product template, because `RoutableDa
 content package reads the route property off the template metadata. A template declaring its own
 `url` property keeps it and only receives the configured type and params.
 
+## Product documents form
+
+The `details/documents` field lives in its own `product_documents` form, shown as the Documents tab of a product.
+A project that copies `product_details.xml` drops `details/documents` from the copy and, to customise the field,
+declares it in its own `product_documents.xml`. All `details/*` fields of both forms are stored in `details`.
+
 ## Main category
 
 A product has an optional main category in the details form. Setting it adds the category to the

@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<form xmlns="http://schemas.sulu.io/template/template"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd">
+
+    <key>product_documents</key>
+
+    <properties>
+        <property name="details/documents" type="media_selection" colspan="12" multilingual="false">
+            <meta>
+                <title>sulu_product.documents</title>
+            </meta>
+
+            <params>
+                <param name="types" value="document"/>
+            </params>
+        </property>
+    </properties>
+</form>
