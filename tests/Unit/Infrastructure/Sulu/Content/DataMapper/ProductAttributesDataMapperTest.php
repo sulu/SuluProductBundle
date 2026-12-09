@@ -52,8 +52,8 @@ class ProductAttributesDataMapperTest extends TestCase
     {
         $this->mapper = new ProductAttributesDataMapper(
             ProductAttributeFragmentLoader::converter([
-                'range' => ['from' => 'number', 'to' => 'number'],
-                'multi_options' => ['value' => 'select'],
+                'number_range' => ['from' => 'number', 'to' => 'number'],
+                'option_multi' => ['value' => 'select'],
             ]),
         );
     }
@@ -403,7 +403,7 @@ class ProductAttributesDataMapperTest extends TestCase
 
     public function testCreatesOneRowPerFieldOfAMultiFieldAttribute(): void
     {
-        $fixture = $this->makeRealFixture('range');
+        $fixture = $this->makeRealFixture('number_range');
 
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => [$fixture['attribute']->getUuid() => ['from' => 1.5, 'to' => 9]]]);
 
@@ -417,7 +417,7 @@ class ProductAttributesDataMapperTest extends TestCase
 
     public function testUpdatesCreatesAndRemovesRowsPerValueKey(): void
     {
-        $fixture = $this->makeRealFixture('range');
+        $fixture = $this->makeRealFixture('number_range');
         $uuid = $fixture['attribute']->getUuid();
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => [$uuid => ['from' => 1, 'to' => 2]]]);
         $from = $this->rowsByValueKey($fixture['unloc'])['from'];
@@ -441,7 +441,7 @@ class ProductAttributesDataMapperTest extends TestCase
 
     public function testStoresALocalizedMultiFieldAttributeOnTheLocalizedDimensionContent(): void
     {
-        $fixture = $this->makeRealFixture('range', localized: true);
+        $fixture = $this->makeRealFixture('number_range', localized: true);
 
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => [$fixture['attribute']->getUuid() => ['from' => 1, 'to' => 2]]]);
 
@@ -451,7 +451,7 @@ class ProductAttributesDataMapperTest extends TestCase
 
     public function testRowsOfAMultiSelectAreKeyedByOptionUuid(): void
     {
-        $fixture = $this->makeRealFixture('multi_options');
+        $fixture = $this->makeRealFixture('option_multi');
         $attribute = $fixture['attribute'];
         $red = new AttributeOption($attribute, 'red');
         $blue = new AttributeOption($attribute, 'blue');
@@ -472,7 +472,7 @@ class ProductAttributesDataMapperTest extends TestCase
 
     public function testInvalidValueChangesNoRow(): void
     {
-        $fixture = $this->makeRealFixture('range');
+        $fixture = $this->makeRealFixture('number_range');
         $uuid = $fixture['attribute']->getUuid();
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => [$uuid => ['from' => 1, 'to' => 2]]]);
 
@@ -490,17 +490,17 @@ class ProductAttributesDataMapperTest extends TestCase
 
     public function testRequiredMultiFieldAttributeWithoutARowThrows(): void
     {
-        $fixture = $this->makeRealFixture('range', required: true);
+        $fixture = $this->makeRealFixture('number_range', required: true);
 
         $this->expectException(RequiredProductAttributeMissingException::class);
-        $this->expectExceptionMessage('range');
+        $this->expectExceptionMessage('number_range');
 
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => [$fixture['attribute']->getUuid() => ['from' => null, 'to' => null]]]);
     }
 
     public function testRequiredMultiFieldAttributeWithOneRowPasses(): void
     {
-        $fixture = $this->makeRealFixture('range', required: true);
+        $fixture = $this->makeRealFixture('number_range', required: true);
 
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => [$fixture['attribute']->getUuid() => ['from' => 1]]]);
 
@@ -509,26 +509,26 @@ class ProductAttributesDataMapperTest extends TestCase
 
     public function testRequiredMultiSelectWhoseOptionWasDeletedThrows(): void
     {
-        $fixture = $this->makeRealFixture('multi_options', required: true);
+        $fixture = $this->makeRealFixture('option_multi', required: true);
         $attribute = $fixture['attribute'];
         $red = new AttributeOption($attribute, 'red');
         $attribute->addOption($red);
-        $deletedOptionRow = new ProductAttributeValue($fixture['unloc'], $attribute, 'multi_options', valueKey: $red->getUuid());
+        $deletedOptionRow = new ProductAttributeValue($fixture['unloc'], $attribute, 'option_multi', valueKey: $red->getUuid());
         $fixture['unloc']->addAttribute($deletedOptionRow);
 
         $this->expectException(RequiredProductAttributeMissingException::class);
-        $this->expectExceptionMessage('multi_options');
+        $this->expectExceptionMessage('option_multi');
 
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => []]);
     }
 
     public function testRequiredMultiSelectWithAnExistingOptionPasses(): void
     {
-        $fixture = $this->makeRealFixture('multi_options', required: true);
+        $fixture = $this->makeRealFixture('option_multi', required: true);
         $attribute = $fixture['attribute'];
         $red = new AttributeOption($attribute, 'red');
         $attribute->addOption($red);
-        $fixture['unloc']->addAttribute(new ProductAttributeValue($fixture['unloc'], $attribute, 'multi_options', $red, $red->getUuid()));
+        $fixture['unloc']->addAttribute(new ProductAttributeValue($fixture['unloc'], $attribute, 'option_multi', $red, $red->getUuid()));
 
         $this->mapper->map($fixture['unloc'], $fixture['loc'], ['attributes' => []]);
 

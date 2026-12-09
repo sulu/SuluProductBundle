@@ -64,7 +64,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
 
         $this->expectException(AttributeNotFoundException::class);
 
-        ($handler)(new ModifyAttributeMessage(['uuid' => 'non-existent'], ['locale' => 'en', 'key' => 'color', 'type' => 'text', 'name' => 'Color']));
+        ($handler)(new ModifyAttributeMessage(['uuid' => 'non-existent'], ['locale' => 'en', 'key' => 'color', 'type' => 'text_single_line', 'name' => 'Color']));
     }
 
     public function testModifyAttributeUpdatesKeyButNotType(): void
@@ -73,7 +73,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
 
         $attribute = new Attribute(new AttributeGroup());
         $attribute->setKey('original-key');
-        $attribute->setType('text');
+        $attribute->setType('text_single_line');
         $attribute->setPosition(0);
 
         $this->attributeRepository->getOneBy(['uuid' => 'attr-uuid'])->willReturn($attribute);
@@ -84,13 +84,13 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'new-key',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Name',
             'position' => 0,
         ]));
 
         $this->assertSame('new-key', $attribute->getKey());
-        $this->assertSame('text', $attribute->getType());
+        $this->assertSame('text_single_line', $attribute->getType());
     }
 
     public function testModifyAttributeCreatesTranslationWhenMissing(): void
@@ -106,7 +106,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'description' => 'A color attribute',
             'position' => 0,
@@ -134,7 +134,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'New Name',
             'description' => 'New description',
             'position' => 0,
@@ -157,7 +157,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'size',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Size',
             'position' => 0,
             'options' => [
@@ -189,7 +189,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'size',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Size',
             'position' => 0,
             'options' => [
@@ -217,7 +217,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'size',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Size',
             'position' => 0,
             'options' => [
@@ -296,7 +296,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'position' => 3,
         ]));
@@ -322,7 +322,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'position' => 2,
         ]));
@@ -352,7 +352,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'position' => null,
         ]));
@@ -380,7 +380,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'position' => 3,
         ]));
@@ -404,7 +404,7 @@ class ModifyAttributeMessageHandlerTest extends TestCase
         ($handler)(new ModifyAttributeMessage(['uuid' => 'attr-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'position' => 3,
         ]));

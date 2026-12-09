@@ -17,7 +17,7 @@ use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
 use Sulu\Product\Application\Attribute\AttributeDisplayFormatter;
 use Sulu\Product\Domain\Model\AttributeInterface;
 
-final class TextAreaAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
+final class TextMultiLineAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
 {
     public function __construct(
         private readonly AttributeDisplayFormatter $displayFormatter,
@@ -26,7 +26,7 @@ final class TextAreaAttributeType implements AttributeTypeInterface, Formattable
 
     public function getKey(): string
     {
-        return AttributeInterface::TYPE_TEXT_AREA;
+        return AttributeInterface::TYPE_TEXT_MULTI_LINE;
     }
 
     public function configureForm(FormMetadata $form, AttributeInterface $attribute, string $locale): void

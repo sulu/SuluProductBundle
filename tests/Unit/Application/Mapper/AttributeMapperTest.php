@@ -58,7 +58,7 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new CreateAttributeMessage([
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'description' => 'Product color',
             'options' => [
@@ -69,7 +69,7 @@ class AttributeMapperTest extends TestCase
         ]));
 
         $this->assertSame('color', $attribute->getKey());
-        $this->assertSame('options', $attribute->getType());
+        $this->assertSame('option_single', $attribute->getType());
 
         $translation = $attribute->getTranslation('en');
         $this->assertNotNull($translation);
@@ -91,7 +91,7 @@ class AttributeMapperTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('old-color');
-        $attribute->setType('text');
+        $attribute->setType('text_single_line');
         $translation = new AttributeTranslation($attribute, 'en', 'Old Color');
         $translation->setDescription('Old description');
         $attribute->addTranslation($translation);
@@ -105,7 +105,7 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new ModifyAttributeMessage(['uuid' => 'attribute-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'description' => 'Updated description',
             'options' => [
@@ -115,7 +115,7 @@ class AttributeMapperTest extends TestCase
         ]));
 
         $this->assertSame('color', $attribute->getKey());
-        $this->assertSame('text', $attribute->getType()); // type is immutable after creation, mapper does not update it
+        $this->assertSame('text_single_line', $attribute->getType()); // type is immutable after creation, mapper does not update it
         $this->assertSame('Color', $translation->getName());
         $this->assertSame('Updated description', $translation->getDescription());
 
@@ -134,7 +134,7 @@ class AttributeMapperTest extends TestCase
     {
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
-        $attribute->setType('options');
+        $attribute->setType('option_single');
 
         $blue = $this->createOption($attribute, 'option-7', 'blue', 'Blue');
         $this->attributeRepository->findNextPositionInGroup($group)->willReturn(1);
@@ -142,7 +142,7 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new ModifyAttributeMessage(['uuid' => 'attribute-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'options' => [
                 ['id' => 'option-7', 'type' => 'option', 'key' => 'navy', 'name' => 'Navy'],
@@ -160,7 +160,7 @@ class AttributeMapperTest extends TestCase
     {
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
-        $attribute->setType('options');
+        $attribute->setType('option_single');
 
         $blue = $this->createOption($attribute, 'option-7', 'blue', 'Blue');
         $this->attributeRepository->findNextPositionInGroup($group)->willReturn(1);
@@ -168,7 +168,7 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new ModifyAttributeMessage(['uuid' => 'attribute-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'options' => [
                 ['id' => 'option-7', 'type' => 'option', 'key' => 'blue', 'name' => 'Blue'],
@@ -188,7 +188,7 @@ class AttributeMapperTest extends TestCase
     {
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
-        $attribute->setType('options');
+        $attribute->setType('option_single');
 
         $red = $this->createOption($attribute, 'option-1', 'red', 'Red');
         $blue = $this->createOption($attribute, 'option-2', 'blue', 'Blue');
@@ -197,7 +197,7 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new ModifyAttributeMessage(['uuid' => 'attribute-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'options' => [
                 ['id' => 'option-1', 'type' => 'option', 'key' => 'blue', 'name' => 'Red'],
@@ -214,7 +214,7 @@ class AttributeMapperTest extends TestCase
     {
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
-        $attribute->setType('options');
+        $attribute->setType('option_single');
 
         $this->createOption($attribute, 'option-1', 'red', 'Red');
         $this->attributeRepository->findNextPositionInGroup($group)->willReturn(1);
@@ -224,7 +224,7 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new ModifyAttributeMessage(['uuid' => 'attribute-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'options' => [
                 ['id' => 'option-1', 'type' => 'option', 'key' => 'red', 'name' => 'Red'],
@@ -268,10 +268,10 @@ class AttributeMapperTest extends TestCase
     {
         yield 'number' => ['number', true];
         yield 'date' => ['date', true];
-        yield 'options' => ['options', true];
-        yield 'multi options' => ['multi_options', true];
+        yield 'single select' => ['option_single', true];
+        yield 'multi select' => ['option_multi', true];
         yield 'boolean' => ['boolean', true];
-        yield 'text' => ['text', false];
+        yield 'text line' => ['text_single_line', false];
     }
 
     #[DataProvider('provideFilterableByType')]
@@ -456,7 +456,7 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new CreateAttributeMessage([
             'locale' => 'en',
             'key' => 'note',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Note',
             'config' => ['displayFormat' => 'Released %value%'],
             'group' => 'group-uuid',
@@ -489,7 +489,7 @@ class AttributeMapperTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('color');
-        $attribute->setType('text');
+        $attribute->setType('text_single_line');
         $translation = new AttributeTranslation($attribute, 'en', 'Color');
         $translation->setDescription('Product color');
         $attribute->addTranslation($translation);
@@ -500,12 +500,12 @@ class AttributeMapperTest extends TestCase
         $this->mapper->mapAttributeData($attribute, new ModifyAttributeMessage(['uuid' => 'attribute-uuid'], [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
         ]));
 
         $this->assertSame('color', $attribute->getKey());
-        $this->assertSame('text', $attribute->getType());
+        $this->assertSame('text_single_line', $attribute->getType());
         $this->assertSame('Color', $translation->getName());
         $this->assertSame('Product color', $translation->getDescription());
     }

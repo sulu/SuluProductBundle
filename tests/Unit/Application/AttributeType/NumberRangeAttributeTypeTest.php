@@ -17,24 +17,24 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FieldMetadata;
-use Sulu\Product\Application\AttributeType\RangeAttributeType;
+use Sulu\Product\Application\AttributeType\NumberRangeAttributeType;
 use Sulu\Product\Domain\Model\Attribute;
 use Sulu\Product\Domain\Model\AttributeGroup;
 use Sulu\Product\Domain\Model\AttributeInterface;
 use Sulu\Product\Tests\Unit\Support\AttributeTypes;
 use Sulu\Product\Tests\Unit\Support\FormOf;
 
-#[CoversClass(RangeAttributeType::class)]
-class RangeAttributeTypeTest extends TestCase
+#[CoversClass(NumberRangeAttributeType::class)]
+class NumberRangeAttributeTypeTest extends TestCase
 {
-    private function type(): RangeAttributeType
+    private function type(): NumberRangeAttributeType
     {
-        return new RangeAttributeType(AttributeTypes::number(), AttributeTypes::displayFormatter());
+        return new NumberRangeAttributeType(AttributeTypes::number(), AttributeTypes::displayFormatter());
     }
 
     public function testKey(): void
     {
-        self::assertSame(AttributeInterface::TYPE_RANGE, $this->type()->getKey());
+        self::assertSame(AttributeInterface::TYPE_NUMBER_RANGE, $this->type()->getKey());
     }
 
     public function testConfigureFormAddsMinMaxStepFromConfigToEveryField(): void

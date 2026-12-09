@@ -3,7 +3,7 @@
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd">
 
-    <key>product_attribute_multi_options</key>
+    <key>product_attribute_option_multi</key>
 
     <properties>
         <property name="value" type="select" colspan="12"/>

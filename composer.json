@@ -11,6 +11,7 @@
         "cmsig/seal": "^0.12",
         "doctrine/collections": "^1.6 || ^2.0",
         "doctrine/dbal": "^3.9 || ^4.0",
+        "doctrine/migrations": "^3.9",
         "doctrine/orm": "^2.17.3 || ^3.3",
         "sulu/messenger": "^1.0",
         "sulu/sulu": "^3.1.0-alpha2@dev",
@@ -71,7 +72,8 @@
     },
     "autoload": {
         "psr-4": {
-            "Sulu\\Product\\": "src/"
+            "Sulu\\Product\\": "src/",
+            "Sulu\\Product\\Migrations\\": "migrations/"
         }
     },
     "autoload-dev": {

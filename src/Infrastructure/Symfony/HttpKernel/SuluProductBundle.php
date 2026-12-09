@@ -28,12 +28,12 @@ use Sulu\Product\Application\AttributeType\AttributeTypeInterface;
 use Sulu\Product\Application\AttributeType\AttributeTypeRegistry;
 use Sulu\Product\Application\AttributeType\BooleanAttributeType;
 use Sulu\Product\Application\AttributeType\DateAttributeType;
-use Sulu\Product\Application\AttributeType\MultiOptionsAttributeType;
 use Sulu\Product\Application\AttributeType\NumberAttributeType;
-use Sulu\Product\Application\AttributeType\OptionsAttributeType;
-use Sulu\Product\Application\AttributeType\RangeAttributeType;
-use Sulu\Product\Application\AttributeType\TextAreaAttributeType;
-use Sulu\Product\Application\AttributeType\TextAttributeType;
+use Sulu\Product\Application\AttributeType\NumberRangeAttributeType;
+use Sulu\Product\Application\AttributeType\OptionMultiAttributeType;
+use Sulu\Product\Application\AttributeType\OptionSingleAttributeType;
+use Sulu\Product\Application\AttributeType\TextMultiLineAttributeType;
+use Sulu\Product\Application\AttributeType\TextSingleLineAttributeType;
 use Sulu\Product\Application\Mapper\AttributeMapper;
 use Sulu\Product\Application\Mapper\AttributeMapperInterface;
 use Sulu\Product\Application\Mapper\ProductContentMapper;
@@ -546,57 +546,57 @@ final class SuluProductBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(ProductMapperInterface::class)
             ->addTag('sulu_product.product_mapper');
 
-        // Built-in attribute types
+        // Built-in attribute types; the priority sets their order in the type select
         $services->set('sulu_product.attribute_type_number')
             ->class(NumberAttributeType::class)
             ->args([
                 new Reference('sulu_product.attribute_display_formatter'),
             ])
-            ->tag('sulu_product.attribute_type');
+            ->tag('sulu_product.attribute_type', ['priority' => 60]);
 
-        $services->set('sulu_product.attribute_type_text')
-            ->class(TextAttributeType::class)
+        $services->set('sulu_product.attribute_type_text_single_line')
+            ->class(TextSingleLineAttributeType::class)
             ->args([
                 new Reference('sulu_product.attribute_display_formatter'),
             ])
-            ->tag('sulu_product.attribute_type');
+            ->tag('sulu_product.attribute_type', ['priority' => 80]);
 
-        $services->set('sulu_product.attribute_type_text_area')
-            ->class(TextAreaAttributeType::class)
+        $services->set('sulu_product.attribute_type_text_multi_line')
+            ->class(TextMultiLineAttributeType::class)
             ->args([
                 new Reference('sulu_product.attribute_display_formatter'),
             ])
-            ->tag('sulu_product.attribute_type');
+            ->tag('sulu_product.attribute_type', ['priority' => 70]);
 
         $services->set('sulu_product.attribute_type_date')
             ->class(DateAttributeType::class)
-            ->tag('sulu_product.attribute_type');
+            ->tag('sulu_product.attribute_type', ['priority' => 10]);
 
-        $services->set('sulu_product.attribute_type_options')
-            ->class(OptionsAttributeType::class)
-            ->tag('sulu_product.attribute_type');
+        $services->set('sulu_product.attribute_type_option_single')
+            ->class(OptionSingleAttributeType::class)
+            ->tag('sulu_product.attribute_type', ['priority' => 40]);
 
         $services->set('sulu_product.attribute_type_boolean')
             ->class(BooleanAttributeType::class)
             ->args([
                 new Reference('translator'),
             ])
-            ->tag('sulu_product.attribute_type');
+            ->tag('sulu_product.attribute_type', ['priority' => 20]);
 
-        $services->set('sulu_product.attribute_type_multi_options')
-            ->class(MultiOptionsAttributeType::class)
+        $services->set('sulu_product.attribute_type_option_multi')
+            ->class(OptionMultiAttributeType::class)
             ->args([
-                new Reference('sulu_product.attribute_type_options'),
+                new Reference('sulu_product.attribute_type_option_single'),
             ])
-            ->tag('sulu_product.attribute_type');
+            ->tag('sulu_product.attribute_type', ['priority' => 30]);
 
-        $services->set('sulu_product.attribute_type_range')
-            ->class(RangeAttributeType::class)
+        $services->set('sulu_product.attribute_type_number_range')
+            ->class(NumberRangeAttributeType::class)
             ->args([
                 new Reference('sulu_product.attribute_type_number'),
                 new Reference('sulu_product.attribute_display_formatter'),
             ])
-            ->tag('sulu_product.attribute_type');
+            ->tag('sulu_product.attribute_type', ['priority' => 50]);
 
         // Product mappers
         $services->set('sulu_product.product_content_mapper')
@@ -1853,6 +1853,17 @@ final class SuluProductBundle extends AbstractBundle
                 ],
             ],
         );
+        if ($builder->hasExtension('doctrine_migrations')) {
+            $builder->prependExtensionConfig(
+                'doctrine_migrations',
+                [
+                    'migrations_paths' => [
+                        'Sulu\\Product\\Migrations' => \dirname(__DIR__, 4) . '/migrations',
+                    ],
+                ],
+            );
+        }
+
         if ($builder->hasExtension('sulu_admin')) {
             $builder->prependExtensionConfig(
                 'sulu_admin',

@@ -20,7 +20,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 
 #[AsTool(
     name: 'sulu_product_get_attributes',
-    description: 'List the known product specification attributes: their exact key, translated name, type, group and (for an "options" attribute) its possible option values. Use them to build a precise sulu_product_get_attribute_values call instead of guessing an attribute key.',
+    description: 'List the known product specification attributes: their exact key, translated name, type, group and (for an "option_single" or "option_multi" attribute) its possible option values. Use them to build a precise sulu_product_get_attribute_values call instead of guessing an attribute key.',
 )]
 final class GetAttributes
 {
@@ -76,7 +76,7 @@ final class GetAttributes
             $unit = \is_string($unitKey) ? $this->measurementRegistry->findUnit($unitKey) : null;
 
             $options = [];
-            if (\in_array($attribute->getType(), [AttributeInterface::TYPE_OPTIONS, AttributeInterface::TYPE_MULTI_OPTIONS], true)) {
+            if (\in_array($attribute->getType(), [AttributeInterface::TYPE_OPTION_SINGLE, AttributeInterface::TYPE_OPTION_MULTI], true)) {
                 foreach ($attribute->getOptions() as $option) {
                     $options[] = [
                         'key' => $option->getKey(),

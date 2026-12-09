@@ -3,7 +3,7 @@
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd">
 
-    <key>product_attribute_range</key>
+    <key>product_attribute_number_range</key>
 
     <properties>
         <property name="from" type="number" colspan="6">

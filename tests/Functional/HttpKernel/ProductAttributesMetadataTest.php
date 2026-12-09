@@ -197,7 +197,7 @@ class ProductAttributesMetadataTest extends SuluTestCase
     #[DataProvider('provideRequired')]
     public function testRangeAttributeIsASectionOfItsTwoBounds(bool $required): void
     {
-        $range = $this->createAttribute('temperature', 'Temperature', 'Features', ['unit' => 'CELSIUS', 'min' => -50, 'max' => 150, 'step' => 0.5], AttributeInterface::TYPE_RANGE);
+        $range = $this->createAttribute('temperature', 'Temperature', 'Features', ['unit' => 'CELSIUS', 'min' => -50, 'max' => 150, 'step' => 0.5], AttributeInterface::TYPE_NUMBER_RANGE);
         $familyId = $this->createFamily([['id' => $range->getUuid(), 'required' => $required, 'mode' => 'shared']]);
 
         $this->client->request('GET', '/admin/metadata/form/product_attributes?productFamily=' . $familyId . '&locale=en');
@@ -229,7 +229,7 @@ class ProductAttributesMetadataTest extends SuluTestCase
     #[DataProvider('provideRequired')]
     public function testMultiOptionsAttributeIsAMultiSelectOfItsOptions(bool $required): void
     {
-        $colours = $this->createAttribute('colours', 'Colours', 'Appearance', [], AttributeInterface::TYPE_MULTI_OPTIONS, ['red' => 'Red', 'blue' => 'Blue']);
+        $colours = $this->createAttribute('colours', 'Colours', 'Appearance', [], AttributeInterface::TYPE_OPTION_MULTI, ['red' => 'Red', 'blue' => 'Blue']);
         $familyId = $this->createFamily([['id' => $colours->getUuid(), 'required' => $required, 'mode' => 'shared']]);
 
         $this->client->request('GET', '/admin/metadata/form/product_attributes?productFamily=' . $familyId . '&locale=en');
@@ -256,8 +256,8 @@ class ProductAttributesMetadataTest extends SuluTestCase
 
     public function testDetailsFormSchemaOnlyRequiresAMandatoryMultiOptionsToBePresent(): void
     {
-        $required = $this->createAttribute('colours', 'Colours', 'Appearance', [], AttributeInterface::TYPE_MULTI_OPTIONS, ['red' => 'Red']);
-        $optional = $this->createAttribute('finishes', 'Finishes', 'Appearance', [], AttributeInterface::TYPE_MULTI_OPTIONS, ['matte' => 'Matte']);
+        $required = $this->createAttribute('colours', 'Colours', 'Appearance', [], AttributeInterface::TYPE_OPTION_MULTI, ['red' => 'Red']);
+        $optional = $this->createAttribute('finishes', 'Finishes', 'Appearance', [], AttributeInterface::TYPE_OPTION_MULTI, ['matte' => 'Matte']);
         $this->createFamily([
             ['id' => $required->getUuid(), 'required' => true, 'mode' => 'shared'],
             ['id' => $optional->getUuid(), 'required' => false, 'mode' => 'shared'],
@@ -296,8 +296,8 @@ class ProductAttributesMetadataTest extends SuluTestCase
 
     public function testDetailsFormSchemaValidatesARangeAsAnObjectOfItsBounds(): void
     {
-        $required = $this->createAttribute('temperature', 'Temperature', 'Features', ['min' => -50, 'max' => 150], AttributeInterface::TYPE_RANGE);
-        $optional = $this->createAttribute('humidity', 'Humidity', 'Features', [], AttributeInterface::TYPE_RANGE);
+        $required = $this->createAttribute('temperature', 'Temperature', 'Features', ['min' => -50, 'max' => 150], AttributeInterface::TYPE_NUMBER_RANGE);
+        $optional = $this->createAttribute('humidity', 'Humidity', 'Features', [], AttributeInterface::TYPE_NUMBER_RANGE);
         $this->createFamily([
             ['id' => $required->getUuid(), 'required' => true, 'mode' => 'shared'],
             ['id' => $optional->getUuid(), 'required' => false, 'mode' => 'shared'],
@@ -358,7 +358,7 @@ class ProductAttributesMetadataTest extends SuluTestCase
      * @param array<string, mixed> $config
      * @param array<string, string> $options option key => english name
      */
-    private function createAttribute(string $key, string $name, string $groupName, array $config = [], string $type = AttributeInterface::TYPE_TEXT, array $options = []): AttributeInterface
+    private function createAttribute(string $key, string $name, string $groupName, array $config = [], string $type = AttributeInterface::TYPE_TEXT_SINGLE_LINE, array $options = []): AttributeInterface
     {
         $container = self::getContainer();
 

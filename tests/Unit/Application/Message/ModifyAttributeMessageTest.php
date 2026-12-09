@@ -23,7 +23,7 @@ class ModifyAttributeMessageTest extends TestCase
     public function testGetIdentifier(): void
     {
         $identifier = ['uuid' => 'attribute-123', 'key' => 'color'];
-        $data = ['locale' => 'en', 'key' => 'color', 'type' => 'text', 'name' => 'Color'];
+        $data = ['locale' => 'en', 'key' => 'color', 'type' => 'text_single_line', 'name' => 'Color'];
 
         $message = new ModifyAttributeMessage($identifier, $data);
 
@@ -33,7 +33,7 @@ class ModifyAttributeMessageTest extends TestCase
     public function testGetData(): void
     {
         $identifier = ['uuid' => 'attribute-123'];
-        $data = ['locale' => 'en', 'key' => 'color', 'type' => 'text', 'name' => 'Color'];
+        $data = ['locale' => 'en', 'key' => 'color', 'type' => 'text_single_line', 'name' => 'Color'];
 
         $message = new ModifyAttributeMessage($identifier, $data);
 
@@ -49,7 +49,7 @@ class ModifyAttributeMessageTest extends TestCase
         $message = new ModifyAttributeMessage(['key' => 'color'], [
             'locale' => 'en',
             'key' => 'new-color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'description' => 'Product color',
             'options' => $options,
@@ -57,7 +57,7 @@ class ModifyAttributeMessageTest extends TestCase
 
         $this->assertSame('en', $message->getLocale());
         $this->assertSame('new-color', $message->getKey());
-        $this->assertSame('options', $message->getType());
+        $this->assertSame('option_single', $message->getType());
         $this->assertSame('Color', $message->getName());
         $this->assertSame('Product color', $message->getDescription());
         $this->assertSame($options, $message->getOptions());
@@ -67,7 +67,7 @@ class ModifyAttributeMessageTest extends TestCase
     {
         $message = new ModifyAttributeMessage(
             ['uuid' => 'attribute-123'],
-            ['locale' => 'en', 'key' => 'color', 'type' => 'text', 'name' => 'Color'],
+            ['locale' => 'en', 'key' => 'color', 'type' => 'text_single_line', 'name' => 'Color'],
         );
 
         $this->assertNull($message->getDescription());

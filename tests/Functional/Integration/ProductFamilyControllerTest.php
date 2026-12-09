@@ -355,7 +355,7 @@ class ProductFamilyControllerTest extends SuluTestCase
 
         $attribute = $attributeRepository->createNew($group);
         $attribute->setKey($key);
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', $name));
         $attributeRepository->add($attribute);
 

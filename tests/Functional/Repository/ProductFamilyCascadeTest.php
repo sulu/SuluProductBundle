@@ -95,7 +95,7 @@ class ProductFamilyCascadeTest extends SuluTestCase
 
         $attribute = $this->attributeRepository->createNew($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->attributeRepository->add($attribute);
 
         $family = $this->familyRepository->createNew();

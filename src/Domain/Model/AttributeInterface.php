@@ -18,13 +18,13 @@ use Sulu\Component\Persistence\Model\AuditableInterface;
 interface AttributeInterface extends AuditableInterface
 {
     public const TYPE_NUMBER = 'number';
-    public const TYPE_TEXT = 'text';
-    public const TYPE_TEXT_AREA = 'text_area';
-    public const TYPE_OPTIONS = 'options';
+    public const TYPE_TEXT_SINGLE_LINE = 'text_single_line';
+    public const TYPE_TEXT_MULTI_LINE = 'text_multi_line';
+    public const TYPE_OPTION_SINGLE = 'option_single';
     public const TYPE_DATE = 'date';
     public const TYPE_BOOLEAN = 'boolean';
-    public const TYPE_RANGE = 'range';
-    public const TYPE_MULTI_OPTIONS = 'multi_options';
+    public const TYPE_NUMBER_RANGE = 'number_range';
+    public const TYPE_OPTION_MULTI = 'option_multi';
 
     public const RESOURCE_KEY = 'attributes';
     public const FORM_KEY = 'attribute_details';

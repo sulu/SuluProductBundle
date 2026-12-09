@@ -14,32 +14,41 @@ declare(strict_types=1);
 namespace Sulu\Product\Application\AttributeType;
 
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
-use Sulu\Product\Application\Attribute\AttributeDisplayFormatter;
 use Sulu\Product\Domain\Model\AttributeInterface;
 
-final class TextAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
+final class OptionMultiAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
 {
     public function __construct(
-        private readonly AttributeDisplayFormatter $displayFormatter,
+        private readonly OptionSingleAttributeType $singleSelectAttributeType,
     ) {
     }
 
     public function getKey(): string
     {
-        return AttributeInterface::TYPE_TEXT;
+        return AttributeInterface::TYPE_OPTION_MULTI;
     }
 
     public function configureForm(FormMetadata $form, AttributeInterface $attribute, string $locale): void
     {
+        $this->singleSelectAttributeType->configureForm($form, $attribute, $locale);
     }
 
     public function formatValue(AttributeInterface $attribute, mixed $value, string $locale): ?string
     {
-        return $this->displayFormatter->format($attribute, $value);
+        if (!\is_array($value)) {
+            return null;
+        }
+
+        $names = \array_filter(
+            \array_map(fn (mixed $optionKey): ?string => $this->singleSelectAttributeType->formatValue($attribute, $optionKey, $locale), $value),
+            static fn (?string $name): bool => null !== $name,
+        );
+
+        return [] === $names ? null : \implode(', ', $names);
     }
 
     public function hasDisplayFormat(): bool
     {
-        return true;
+        return false;
     }
 }
