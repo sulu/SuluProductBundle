@@ -87,7 +87,7 @@ final class ApplyWorkflowTransitionProductMessageHandler
             ? $this->activeWorkflowTransitionRequestProvider?->find(ProductInterface::RESOURCE_KEY, $product->getUuid(), $locale)
             : null;
 
-        $this->contentWorkflow->apply($product, ['locale' => $locale], $transitionName, $message->getWorkflowTransitionRequestData());
+        $this->contentWorkflow->apply($product, ['locale' => $locale], $transitionName);
 
         $this->domainEventCollector->collect(new ProductWorkflowTransitionAppliedEvent($product, $transitionName, $locale, $workflowTransitionRequest));
 

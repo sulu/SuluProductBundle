@@ -56,7 +56,12 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->contentWorkflow = $this->prophesize(ContentWorkflowInterface::class);
         $this->domainEventCollector = $this->prophesize(DomainEventCollectorInterface::class);
 
-        $this->handler = new ApplyWorkflowTransitionProductMessageHandler(
+        $this->handler = $this->createHandler(null);
+    }
+
+    private function createHandler(?WorkflowTransitionRequestCreator $workflowTransitionRequestCreator): ApplyWorkflowTransitionProductMessageHandler
+    {
+        return new ApplyWorkflowTransitionProductMessageHandler(
             $this->productRepository->reveal(),
             $this->contentWorkflow->reveal(),
             $this->domainEventCollector->reveal(),
@@ -66,6 +71,8 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
                 $this->domainEventCollector->reveal(),
                 $this->prophesize(EventDispatcherInterface::class)->reveal(),
             ),
+            null,
+            $workflowTransitionRequestCreator,
         );
     }
 
@@ -88,7 +95,6 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
             $product,
             ['locale' => 'en'],
             'publish',
-            [],
         )
             ->shouldBeCalledOnce()
             ->willReturn($dimensionContent);
@@ -118,7 +124,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->productRepository->findBy(Argument::cetera())
             ->shouldNotBeCalled();
 
-        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'publish', [])
+        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'publish')
             ->shouldBeCalledOnce()
             ->willReturn($dimensionContent);
 
@@ -144,7 +150,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
             ->shouldBeCalledOnce()
             ->willReturn([$publishedVariant, $unpublishedVariant]);
 
-        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'unpublish', [])
+        $this->contentWorkflow->apply($product, ['locale' => 'en'], 'unpublish')
             ->shouldBeCalledOnce()
             ->willReturn(new ProductDimensionContent($product));
         $this->contentWorkflow->apply($publishedVariant, ['locale' => 'en'], 'unpublish')
@@ -200,7 +206,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->productRepository->countBy(['uuid' => 'parent-uuid', 'locale' => 'en', 'stage' => 'live'])
             ->willReturn(1);
 
-        $this->contentWorkflow->apply($variant, ['locale' => 'en'], 'publish', [])
+        $this->contentWorkflow->apply($variant, ['locale' => 'en'], 'publish')
             ->shouldBeCalledOnce()
             ->willReturn(new ProductDimensionContent($variant));
         $this->domainEventCollector->collect(Argument::type(ProductWorkflowTransitionAppliedEvent::class))
@@ -222,17 +228,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->contentWorkflow->apply(Argument::cetera())->shouldNotBeCalled();
         $this->domainEventCollector->collect(Argument::cetera())->shouldNotBeCalled();
 
-        $handler = new ApplyWorkflowTransitionProductMessageHandler(
-            $this->productRepository->reveal(),
-            $this->contentWorkflow->reveal(),
-            $this->domainEventCollector->reveal(),
-            new ProductVariantUnpublisher(
-                $this->productRepository->reveal(),
-                $this->contentWorkflow->reveal(),
-                $this->domainEventCollector->reveal(),
-            ),
-            $creator->reveal(),
-        );
+        $handler = $this->createHandler($creator->reveal());
 
         $this->assertSame($product, $handler(new ApplyWorkflowTransitionProductMessage(['uuid' => 'prod-uuid'], 'en', $transition)));
     }

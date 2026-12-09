@@ -23,7 +23,6 @@ use Sulu\Component\Rest\ListBuilder\PaginatedRepresentation;
 use Sulu\Component\Rest\RestHelperInterface;
 use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
-use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
@@ -165,7 +164,7 @@ final class ProductController implements SecuredControllerInterface
 
     public function postAction(Request $request): Response
     {
-        $submitted = $this->getSubmittedData($request);
+        $submitted = $request->request->all();
         $attributes = $submitted['attributes'] ?? [];
 
         // `attributes` is always sent: the mapper skips an absent key, which would let an
@@ -202,7 +201,7 @@ final class ProductController implements SecuredControllerInterface
     {
         /** @var ModifyProductMessageData $data */
         $data = \array_replace(
-            $this->getSubmittedData($request),
+            $request->request->all(),
             ['locale' => $this->getLocale($request)],
         );
 
@@ -323,31 +322,7 @@ final class ProductController implements SecuredControllerInterface
             ['uuid' => $uuid],
             $this->getLocale($request),
             $action,
-            $this->getWorkflowTransitionRequestData($request),
         );
         $this->handle(new Envelope($message, [new EnableFlushStamp()]));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function getWorkflowTransitionRequestData(Request $request): array
-    {
-        /** @var array<string, mixed> */
-        return $request->request->all(ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_REQUEST_KEY);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function getSubmittedData(Request $request): array
-    {
-        /** @var array<string, mixed> $data */
-        $data = $request->request->all();
-        // read here as well, so a malformed value is refused with a 400 before anything is saved
-        $this->getWorkflowTransitionRequestData($request);
-        unset($data[ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_REQUEST_KEY]);
-
-        return $data;
     }
 }

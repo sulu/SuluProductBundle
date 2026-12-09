@@ -25,7 +25,6 @@ use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Component\Security\Authorization\SecurityCondition;
 use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
-use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -336,8 +335,8 @@ final class ProductVariantController implements SecuredControllerInterface
     }
 
     /**
-     * Answers before anything is written, so a retry of a refused save creates nothing twice. Only the content
-     * workflow can refuse a request for review, which happens after the save, as for pages and articles.
+     * Answers before anything is written, so a retry of a refused save creates nothing twice. A request for
+     * review can only be refused after the save.
      */
     private function refuseSaveAction(Request $request, string $action, string $parentId): ?Response
     {
@@ -378,12 +377,7 @@ final class ProductVariantController implements SecuredControllerInterface
 
     private function applyTransition(Request $request, string $id, string $transition): ?Response
     {
-        $message = new ApplyWorkflowTransitionProductMessage(
-            ['uuid' => $id],
-            $this->getLocale($request),
-            $transition,
-            $this->getWorkflowTransitionRequestData($request),
-        );
+        $message = new ApplyWorkflowTransitionProductMessage(['uuid' => $id], $this->getLocale($request), $transition);
 
         try {
             $this->handle(new Envelope($message, [new EnableFlushStamp()]));
@@ -392,15 +386,6 @@ final class ProductVariantController implements SecuredControllerInterface
         }
 
         return null;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function getWorkflowTransitionRequestData(Request $request): array
-    {
-        /** @var array<string, mixed> */
-        return $request->request->all(ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_REQUEST_KEY);
     }
 
     /**
@@ -451,9 +436,6 @@ final class ProductVariantController implements SecuredControllerInterface
     private function buildData(Request $request, string $parentId, ProductFamilyInterface $family): array
     {
         $requestData = $request->request->all();
-        // read here as well, so a malformed value is refused with a 400 before anything is saved
-        $this->getWorkflowTransitionRequestData($request);
-        unset($requestData[ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_REQUEST_KEY]);
 
         $data = \array_replace(
             $requestData,

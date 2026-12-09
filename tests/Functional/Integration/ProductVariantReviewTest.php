@@ -16,26 +16,24 @@ namespace Sulu\Product\Tests\Functional\Integration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Sulu\Bundle\ActivityBundle\Domain\Model\ActivityInterface;
-use Sulu\Bundle\ContactBundle\Entity\Contact;
-use Sulu\Bundle\SecurityBundle\Entity\Permission;
-use Sulu\Bundle\SecurityBundle\Entity\Role;
-use Sulu\Bundle\SecurityBundle\Entity\User;
-use Sulu\Bundle\SecurityBundle\Entity\UserRole;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Sulu\Product\Application\MessageHandler\ApplyWorkflowTransitionProductMessageHandler;
 use Sulu\Product\Application\Workflow\ProductVariantUnpublisher;
 use Sulu\Product\Domain\Model\ProductInterface;
-use Sulu\Product\Infrastructure\Sulu\Admin\ProductAdmin;
+use Sulu\Product\Infrastructure\Sulu\Content\RequestWorkflow\ProductSubmitTransitionSubscriber;
+use Sulu\Product\Tests\Functional\CreatesProductUserTrait;
 use Sulu\Product\UserInterface\Controller\Admin\ProductVariantController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 #[CoversClass(ProductVariantController::class)]
 #[CoversClass(ProductVariantUnpublisher::class)]
 #[CoversClass(ApplyWorkflowTransitionProductMessageHandler::class)]
+#[CoversClass(ProductSubmitTransitionSubscriber::class)]
 class ProductVariantReviewTest extends SuluTestCase
 {
+    use CreatesProductUserTrait;
+
     private const EDITOR = 'variant_editor';
     private const REVIEWER = 'variant_reviewer';
 
@@ -50,8 +48,8 @@ class ProductVariantReviewTest extends SuluTestCase
         $this->client = $this->createAuthenticatedClient([], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json']);
         self::purgeDatabase();
 
-        $this->createUser(self::EDITOR, 64 + 32 + 16); // VIEW, ADD and EDIT
-        $this->createUser(self::REVIEWER, 64 + 16 + 128); // VIEW, EDIT and REVIEW
+        $this->createUserWithPermissions(self::EDITOR, 64 + 32 + 16); // VIEW, ADD and EDIT
+        $this->createUserWithPermissions(self::REVIEWER, 64 + 16 + 128); // VIEW, EDIT and REVIEW
 
         $family = $this->send('POST', '/admin/api/product-families.json?locale=en', ['locale' => 'en', 'name' => 'Family', 'key' => 'family']);
         $parent = $this->send('POST', '/admin/api/products.json?locale=en', [
@@ -71,23 +69,32 @@ class ProductVariantReviewTest extends SuluTestCase
 
     public function testAnEditorPublishesAVariantOnceItsRequestIsApproved(): void
     {
-        $variant = $this->send('PUT', $this->variantUrl('request_for_review'), [
-            ...$this->variantData('Variant changed'),
-            'workflowTransitionRequestData' => ['note' => 'Please check'],
-        ], self::EDITOR);
+        $variant = $this->send('PUT', $this->variantUrl('request_for_review'), $this->variantData('Variant changed'), self::EDITOR);
 
         $this->assertSame('Variant changed', $variant['title']);
+        $this->assertSame('unpublished', $variant['workflowPlace']);
+        $this->assertFalse($variant['_locked']);
+        $this->assertIsArray($variant['activeWorkflowTransitionRequest']);
+        $created = $this->findRequest();
+        $this->assertSame('created', $created->getPlace()->value);
+        $this->assertSame($created->getId(), $variant['activeWorkflowTransitionRequest']['id']);
+
+        $this->submitRequest(self::EDITOR, ['note' => 'Please check']);
+        $this->assertSame(1, self::getEntityManager()->getRepository(ActivityInterface::class)->count([
+            'resourceId' => $this->variantId,
+            'type' => 'workflow_transition.request_for_review',
+        ]));
+
+        $variant = $this->send('GET', $this->variantUrl(), null, self::EDITOR);
         $this->assertSame('review', $variant['workflowPlace']);
         $this->assertTrue($variant['_locked']);
-        $this->assertArrayNotHasKey('workflowTransitionRequestData', $variant);
-        $this->assertSame(['note' => 'Please check'], $this->findRequest()->getData());
-        $request = $variant['activeWorkflowTransitionRequest'];
-        $this->assertIsArray($request);
-        $this->assertIsString($request['id']);
+        $request = $this->findRequest();
+        $this->assertSame('open', $request->getPlace()->value);
+        $this->assertSame(['note' => 'Please check'], $request->getData());
 
         $this->send('POST', $this->variantUrl('publish'), null, self::EDITOR, 403);
 
-        $this->send('POST', '/admin/api/workflow-transition-requests/' . $request['id'] . '.json?action=approve', [], self::REVIEWER);
+        $this->send('POST', '/admin/api/workflow-transition-requests/' . $request->getId() . '.json?action=approve', [], self::REVIEWER);
         $variant = $this->send('POST', $this->variantUrl('publish'), null, self::EDITOR);
 
         $this->assertSame('published', $variant['workflowPlace']);
@@ -95,22 +102,24 @@ class ProductVariantReviewTest extends SuluTestCase
         $this->assertSame('published', $this->findRequest()->getPlace()->value);
     }
 
-    public function testAProductKeepsTheDataOfItsRequest(): void
+    public function testAProductEntersReviewWhenItsRequestIsSubmitted(): void
     {
-        $this->send('PUT', $this->productUrl('request_for_review_draft'), [
-            'title' => 'Parent changed',
-            'workflowTransitionRequestData' => ['note' => 'Please check'],
-        ], self::EDITOR);
+        $product = $this->send('PUT', $this->productUrl('request_for_review_draft'), ['title' => 'Parent changed'], self::EDITOR);
+        $this->assertSame('draft', $product['workflowPlace']);
 
-        $request = self::getEntityManager()->getRepository(WorkflowTransitionRequest::class)->findOneBy(['resourceId' => $this->parentId]);
-        $this->assertSame(['note' => 'Please check'], $request?->getData());
+        $this->submitRequest(self::EDITOR, ['note' => 'Please check'], $this->parentId);
+
+        $this->assertSame('review_draft', $this->send('GET', $this->productUrl('draft'))['workflowPlace']);
+        $this->assertSame(['note' => 'Please check'], $this->findRequest($this->parentId)->getData());
     }
 
     public function testCreatingAVariantCanRequestItsReview(): void
     {
         $variant = $this->send('POST', $this->variantsUrl('request_for_review'), $this->variantData('Second'), self::EDITOR);
+        $this->assertIsString($variant['id']);
 
-        $this->assertSame('review', $variant['workflowPlace']);
+        $this->assertSame('unpublished', $variant['workflowPlace']);
+        $this->assertSame('created', $this->findRequest($variant['id'])->getPlace()->value);
     }
 
     public function testAVariantInReviewCannotBeChanged(): void
@@ -203,7 +212,7 @@ class ProductVariantReviewTest extends SuluTestCase
     {
         $this->publishVariant();
         $this->requestDraftReview();
-        $this->createUser('variant_remover', 64 + 8); // VIEW and DELETE
+        $this->createUserWithPermissions('variant_remover', 64 + 8); // VIEW and DELETE
 
         $this->send('DELETE', '/admin/api/products/' . $this->parentId . '.json?locale=en&deleteLocale=true', null, 'variant_remover', 204);
 
@@ -211,23 +220,11 @@ class ProductVariantReviewTest extends SuluTestCase
         $this->assertSame('cancelled', $this->findRequest()->getPlace()->value);
     }
 
-    public function testMalformedRequestDataIsRefusedBeforeTheSave(): void
-    {
-        $data = [...$this->variantData('Refused'), 'workflowTransitionRequestData' => 'text'];
-
-        $this->send('POST', $this->variantsUrl('request_for_review'), $data, null, 400);
-        $this->send('PUT', $this->variantUrl('request_for_review'), $data, null, 400);
-        $this->send('PUT', $this->productUrl('request_for_review_draft'), $data, null, 400);
-
-        $this->assertSame(1, $this->send('GET', $this->variantsUrl())['total']);
-        $this->assertSame('Variant', $this->getVariant()['title']);
-        $this->assertSame('Parent', $this->send('GET', $this->productUrl('draft'))['title']);
-    }
-
     public function testAnApprovedVariantWaitsForItsProduct(): void
     {
         $this->send('POST', $this->productUrl('unpublish'));
         $this->send('PUT', $this->variantUrl('request_for_review'), $this->variantData('Variant'), self::EDITOR);
+        $this->submitRequest(self::EDITOR);
         $this->send('POST', '/admin/api/workflow-transition-requests/' . $this->findRequest()->getId() . '.json?action=approve', [], self::REVIEWER);
 
         $this->send('POST', $this->variantUrl('publish'), null, self::EDITOR, 409);
@@ -272,8 +269,20 @@ class ProductVariantReviewTest extends SuluTestCase
 
     private function requestDraftReview(): void
     {
-        $variant = $this->send('PUT', $this->variantUrl('request_for_review_draft'), $this->variantData('Variant draft'), self::EDITOR);
-        $this->assertSame('review_draft', $variant['workflowPlace']);
+        $this->send('PUT', $this->variantUrl('request_for_review_draft'), $this->variantData('Variant draft'), self::EDITOR);
+        $this->submitRequest(self::EDITOR);
+        $this->assertSame('review_draft', $this->getVariant()['workflowPlace']);
+    }
+
+    /**
+     * Hands the request created by the click over to review, as the form of the admin does.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function submitRequest(string $username, array $data = [], ?string $resourceId = null): void
+    {
+        $url = '/admin/api/workflow-transition-requests/' . $this->findRequest($resourceId)->getId() . '.json?action=submit';
+        $this->send('POST', $url, $data, $username);
     }
 
     /**
@@ -297,10 +306,10 @@ class ProductVariantReviewTest extends SuluTestCase
         return $embedded[$listKey][0];
     }
 
-    private function findRequest(): WorkflowTransitionRequest
+    private function findRequest(?string $resourceId = null): WorkflowTransitionRequest
     {
         self::getEntityManager()->clear();
-        $request = self::getEntityManager()->getRepository(WorkflowTransitionRequest::class)->findOneBy(['resourceId' => $this->variantId]);
+        $request = self::getEntityManager()->getRepository(WorkflowTransitionRequest::class)->findOneBy(['resourceId' => $resourceId ?? $this->variantId]);
         $this->assertInstanceOf(WorkflowTransitionRequest::class, $request);
 
         return $request;
@@ -350,47 +359,5 @@ class ProductVariantReviewTest extends SuluTestCase
 
         /** @var array<string, mixed> */
         return \json_decode((string) $response->getContent(), true) ?? [];
-    }
-
-    private function createUser(string $username, int $permissions): void
-    {
-        $entityManager = self::getEntityManager();
-
-        $role = new Role();
-        $role->setName($username);
-        $role->setSystem('Sulu');
-        $entityManager->persist($role);
-
-        $permission = new Permission();
-        $permission->setRole($role);
-        $permission->setPermissions($permissions);
-        $permission->setContext(ProductAdmin::SECURITY_CONTEXT);
-        $entityManager->persist($permission);
-
-        $contact = new Contact();
-        $contact->setFirstName('Test');
-        $contact->setLastName($username);
-        $entityManager->persist($contact);
-
-        $user = new User();
-        $user->setUsername($username);
-        $user->setSalt('');
-        $user->setLocale('en');
-        $user->setEmail($username . '@test.com');
-        $user->setContact($contact);
-        /** @var PasswordHasherFactoryInterface $passwordHasherFactory */
-        $passwordHasherFactory = self::getContainer()->get('security.password_hasher_factory');
-        $user->setPassword($passwordHasherFactory->getPasswordHasher($user)->hash('test'));
-        $entityManager->persist($user);
-
-        $userRole = new UserRole();
-        $userRole->setRole($role);
-        $userRole->setUser($user);
-        $userRole->setLocale((string) \json_encode(['en']));
-        $user->addUserRole($userRole);
-        $entityManager->persist($userRole);
-
-        $entityManager->flush();
-        $entityManager->clear();
     }
 }
