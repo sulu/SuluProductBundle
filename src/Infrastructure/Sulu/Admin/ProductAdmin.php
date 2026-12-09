@@ -311,6 +311,18 @@ class ProductAdmin extends Admin
                 ->addToolbarActions($this->getVariantFormToolbarActions(true))
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
         );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::VARIANT_EDIT_TABS_VIEW . '.documents', '/documents')
+                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->setFormKey(ProductInterface::FORM_KEY_DOCUMENTS)
+                ->setTabTitle('sulu_product.documents_tab')
+                ->setTabOrder(25)
+                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
+                ->addToolbarActions($this->getVariantFormToolbarActions(true))
+                ->setParent(static::VARIANT_EDIT_TABS_VIEW),
+        );
     }
 
     /**

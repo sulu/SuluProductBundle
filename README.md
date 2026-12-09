@@ -29,7 +29,7 @@ content package reads the route property off the template metadata. A template d
 
 ## Product documents form
 
-The `details/documents` field lives in its own `product_documents` form, shown as the Documents tab of a product.
+The `details/documents` field lives in its own `product_documents` form, shown as the Documents tab of a product and of a variant.
 A project that copies `product_details.xml` drops `details/documents` from the copy and, to customise the field,
 declares it in its own `product_documents.xml`. All `details/*` fields of both forms are stored in `details`.
 

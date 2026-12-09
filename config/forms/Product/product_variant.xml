@@ -78,16 +78,6 @@
                         <param name="types" value="image"/>
                     </params>
                 </property>
-
-                <property name="details/documents" type="media_selection" colspan="12" multilingual="false">
-                    <meta>
-                        <title>sulu_product.documents</title>
-                    </meta>
-
-                    <params>
-                        <param name="types" value="document"/>
-                    </params>
-                </property>
             </properties>
         </section>
 
