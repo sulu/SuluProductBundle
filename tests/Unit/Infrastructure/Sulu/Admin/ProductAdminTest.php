@@ -259,7 +259,7 @@ class ProductAdminTest extends TestCase
         $viewCollection = new ViewCollection();
         $this->admin->configureViews($viewCollection);
 
-        $this->assertCount(14, $viewCollection->all());
+        $this->assertCount(15, $viewCollection->all());
         $this->assertTrue($viewCollection->has(ProductAdmin::LIST_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::ADD_TABS_VIEW));
         $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW));
@@ -274,6 +274,8 @@ class ProductAdminTest extends TestCase
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.details'));
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights'));
         $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.insights.versions'));
+        $this->assertTrue($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.documents'));
+        $this->assertFalse($viewCollection->has(ProductAdmin::VARIANT_ADD_TABS_VIEW . '.documents'));
 
         $listView = $viewCollection->get(ProductAdmin::LIST_VIEW)->getView();
         $this->assertSame(['excludeVariants' => true], $listView->getOption('requestParameters'));
@@ -297,6 +299,18 @@ class ProductAdminTest extends TestCase
         $this->assertSame(ProductInterface::RESOURCE_KEY, $view->getOption('resourceKey'));
         $this->assertSame(ProductInterface::FORM_KEY_DOCUMENTS, $view->getOption('formKey'));
         $this->assertSame(ProductAdmin::EDIT_TABS_VIEW, $view->getParent());
+    }
+
+    public function testVariantDocumentsEditViewIsAFormOfTheVariantResource(): void
+    {
+        $viewCollection = $this->configureViewsWithVariantPermissions(add: false, delete: false, live: false);
+
+        $view = $viewCollection->get(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.documents')->getView();
+        $this->assertSame(FormViewBuilder::TYPE, $view->getType());
+        $this->assertSame(ProductInterface::LIST_KEY_VARIANTS, $view->getOption('resourceKey'));
+        $this->assertSame(ProductInterface::FORM_KEY_DOCUMENTS, $view->getOption('formKey'));
+        $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormRequest'));
+        $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getParent());
     }
 
     public function testDetailsEditViewRendersPreview(): void

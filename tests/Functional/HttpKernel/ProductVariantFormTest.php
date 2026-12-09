@@ -68,7 +68,7 @@ class ProductVariantFormTest extends SuluTestCase
         $this->assertInstanceOf(FormMetadata::class, $variantForm);
 
         $this->assertSame(
-            ['details/documents', 'details/image', 'details/shortDescription'],
+            ['details/image', 'details/shortDescription'],
             $this->detailFieldNames($variantForm),
         );
     }
