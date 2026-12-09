@@ -34,7 +34,7 @@ class ProductDetailsFieldMetadataValidator implements FieldMetadataValidatorInte
 
     public function validate(FieldMetadata $fieldMetadata, string $formKey): void
     {
-        if (ProductInterface::FORM_KEY !== $formKey) {
+        if (!\in_array($formKey, [ProductInterface::FORM_KEY, ProductInterface::FORM_KEY_DOCUMENTS], true)) {
             return;
         }
 

@@ -203,6 +203,17 @@ class ProductAdmin extends Admin
 
         $this->addVariantViews($viewCollection, $locales);
 
+        $viewCollection->add(
+            $this->viewBuilderFactory->createFormViewBuilder(static::EDIT_TABS_VIEW . '.documents', '/documents')
+                ->setResourceKey(ProductInterface::RESOURCE_KEY)
+                ->setFormKey(ProductInterface::FORM_KEY_DOCUMENTS)
+                ->setTabTitle('sulu_product.documents_tab')
+                ->setTitleVisible(true)
+                ->setTabOrder(25)
+                ->addToolbarActions($editToolbarActions)
+                ->setParent(static::EDIT_TABS_VIEW),
+        );
+
         // Associations form — edit mode only
         if ([] !== $this->associationTypeRegistry->getTypes()) {
             $viewCollection->add(
