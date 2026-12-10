@@ -18,6 +18,7 @@ use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
 use Sulu\Bundle\AdminBundle\Admin\View\DropdownToolbarAction;
+use Sulu\Bundle\AdminBundle\Admin\View\ListItemAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactoryInterface;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
@@ -272,7 +273,8 @@ class ProductAdmin extends Admin
                 ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
                 ->addLocales($locales)
                 ->setBackView($variantsView)
-                ->addRouterAttributesToBackView(['productId' => 'id']),
+                ->addRouterAttributesToBackView(['productId' => 'id'])
+                ->setTitleProperty('title'),
         );
 
         $viewCollection->add(
@@ -300,6 +302,59 @@ class ProductAdmin extends Admin
                 ->addToolbarActions($this->getVariantFormToolbarActions(true))
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
         );
+
+        $this->addVariantInsightsViews($viewCollection);
+    }
+
+    private function addVariantInsightsViews(ViewCollection $viewCollection): void
+    {
+        $insightsView = static::VARIANT_EDIT_TABS_VIEW . '.insights';
+
+        // Plain tabs, because resource tabs would load the variant again without its `parentId`.
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createTabViewBuilder($insightsView, '/insights')
+                ->setTabTitle('sulu_admin.insights')
+                ->setTabOrder(6144)
+                // the surrounding resource tabs read it to load the variant while this tab is open
+                ->setOption('routerAttributesToFormRequest', ['productId' => 'parentId'])
+                ->setParent(static::VARIANT_EDIT_TABS_VIEW),
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createListViewBuilder($insightsView . '.versions', '/versions')
+                ->setTabTitle('sulu_admin.versions')
+                ->setResourceKey(ProductInterface::LIST_KEY_VERSIONS)
+                ->setListKey(ProductInterface::LIST_KEY_VERSIONS)
+                ->addListAdapters(['table'])
+                ->addAdapterOptions(['table' => ['skin' => 'flat']])
+                ->disableTabGap()
+                ->disableSearching()
+                ->disableSelection()
+                ->disableColumnOptions()
+                ->disableFiltering()
+                ->addRouterAttributesToListRequest(['id'])
+                ->addItemActions([
+                    new ListItemAction('restore_version', [
+                        'success_view' => static::VARIANT_EDIT_TABS_VIEW,
+                        'router_attributes_to_success_view' => ['productId'],
+                    ]),
+                ])
+                ->setParent($insightsView),
+        );
+
+        if ($this->activityViewBuilderFactory->hasActivityListPermission()) {
+            $viewCollection->add(
+                $this->activityViewBuilderFactory
+                    ->createActivityListViewBuilder(
+                        $insightsView . '.activity',
+                        '/activities',
+                        ProductInterface::RESOURCE_KEY,
+                    )
+                    ->setParent($insightsView),
+            );
+        }
     }
 
     /**
