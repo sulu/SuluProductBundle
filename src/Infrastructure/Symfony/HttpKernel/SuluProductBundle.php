@@ -40,7 +40,6 @@ use Sulu\Product\Application\Mapper\ProductContentMapper;
 use Sulu\Product\Application\Mapper\ProductFamilyMapper;
 use Sulu\Product\Application\Mapper\ProductFamilyMapperInterface;
 use Sulu\Product\Application\Mapper\ProductMapperInterface;
-use Sulu\Product\Application\Mapper\ProductMediaMapper;
 use Sulu\Product\Application\Mapper\ProductParentMapper;
 use Sulu\Product\Application\Media\ProductMediaUpdater;
 use Sulu\Product\Application\MessageHandler\ApplyWorkflowTransitionProductMessageHandler;
@@ -139,13 +138,16 @@ use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\AdditionalWebspacesDataM
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductAssociationsDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductAttributesDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductDetailsDataMapper;
+use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductMediasDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\AdditionalWebspacesMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductAssociationsMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductAttributesMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductDetailsMerger;
+use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductMediasMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductAssociationsNormalizer;
 use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductAttributesNormalizer;
 use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductDetailsNormalizer;
+use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductMediasNormalizer;
 use Sulu\Product\Infrastructure\Sulu\Content\PageTreeProductSmartContentProvider;
 use Sulu\Product\Infrastructure\Sulu\Content\ProductLinkProvider;
 use Sulu\Product\Infrastructure\Sulu\Content\ProductSmartContentProvider;
@@ -626,13 +628,6 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu.repository.media'),
             ]);
 
-        $services->set('sulu_product.product_media_mapper')
-            ->class(ProductMediaMapper::class)
-            ->args([
-                new Reference('sulu_product.product_media_updater'),
-            ])
-            ->tag('sulu_product.product_mapper', ['priority' => 10]);
-
         // Message Handler services
         $services->set('sulu_product.create_product_handler')
             ->class(CreateProductMessageHandler::class)
@@ -658,6 +653,7 @@ final class SuluProductBundle extends AbstractBundle
             ->args([
                 new Reference('sulu_product.product_repository'),
                 new Reference('sulu_product.product_media_updater'),
+                new Reference('sulu_content.content_workflow'),
             ])
             ->tag('messenger.message_handler');
 
@@ -760,6 +756,13 @@ final class SuluProductBundle extends AbstractBundle
             ])
             ->tag('sulu_content.data_mapper');
 
+        $services->set('sulu_product.product_medias_data_mapper')
+            ->class(ProductMediasDataMapper::class)
+            ->args([
+                new Reference('sulu_product.product_media_updater'),
+            ])
+            ->tag('sulu_content.data_mapper');
+
         $services->set('sulu_product.product_details_merger')
             ->class(ProductDetailsMerger::class)
             ->tag('sulu_content.merger');
@@ -770,6 +773,10 @@ final class SuluProductBundle extends AbstractBundle
 
         $services->set('sulu_product.product_associations_merger')
             ->class(ProductAssociationsMerger::class)
+            ->tag('sulu_content.merger');
+
+        $services->set('sulu_product.product_medias_merger')
+            ->class(ProductMediasMerger::class)
             ->tag('sulu_content.merger');
 
         $services->set('sulu_product.product_details_normalizer')
@@ -788,6 +795,10 @@ final class SuluProductBundle extends AbstractBundle
             ->args([
                 new Reference('sulu_product.association_type_registry'),
             ])
+            ->tag('sulu_content.normalizer');
+
+        $services->set('sulu_product.product_medias_normalizer')
+            ->class(ProductMediasNormalizer::class)
             ->tag('sulu_content.normalizer');
 
         $services->set('sulu_product.webspace_settings_configuration_resolver')
@@ -1243,6 +1254,7 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_media.media_list_representation_factory'),
                 new Reference('sulu_core.list_builder.field_descriptor_factory'),
                 '%sulu.model.product.class%',
+                '%sulu.model.product_content.class%',
                 '%sulu.model.media.class%',
             ])
             ->tag('sulu.context', ['context' => 'admin']);

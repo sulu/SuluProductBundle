@@ -18,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FieldMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\MetadataInterface;
-use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
@@ -42,7 +41,7 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $checker = CompletenessCheckerFactory::create($this->mediaProvider(), ['en', 'de']);
 
-        $recommendations = $checker->check($this->productWithLocales(['en'], withDocuments: false), ['title' => 'Shirt'], 'en');
+        $recommendations = $checker->check($this->productWithLocales(['en']), ['title' => 'Shirt'], 'en');
 
         $this->assertCount(10, $recommendations);
         $text = \implode("\n", $recommendations);
@@ -58,7 +57,7 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $checker = CompletenessCheckerFactory::create(null, ['en']);
 
-        $text = \implode("\n", $checker->check($this->productWithLocales(['en']), ['title' => 'Shirt'], 'en'));
+        $text = \implode("\n", $checker->check($this->productWithLocales(['en']), ['title' => 'Shirt', 'medias' => [4]], 'en'));
 
         $this->assertStringNotContainsString('details.', $text);
         $this->assertStringNotContainsString('excerpt.image', $text);
@@ -69,8 +68,9 @@ final class ProductCompletenessCheckerTest extends TestCase
         $checker = CompletenessCheckerFactory::create($this->mediaProvider(), ['en']);
         $data = $this->completeData();
         $data['details'] = ['image' => ['id' => null]];
+        $data['medias'] = [];
 
-        $recommendations = $checker->check($this->productWithLocales(['en'], withDocuments: false), $data, 'en');
+        $recommendations = $checker->check($this->productWithLocales(['en']), $data, 'en');
 
         $this->assertCount(2, $recommendations);
     }
@@ -105,13 +105,13 @@ final class ProductCompletenessCheckerTest extends TestCase
         $variant = $this->productWithLocales(['en']);
         $variant->setType(ProductInterface::TYPE_VARIANT);
 
-        $this->assertSame([], $checker->check($variant, ['code' => 'V-1'], 'en'));
+        $this->assertSame([], $checker->check($variant, ['code' => 'V-1', 'medias' => [4]], 'en'));
     }
 
     public function testAVariantGetsCodeUrlLocaleAndDetailsHintsButNoContentHints(): void
     {
         $checker = CompletenessCheckerFactory::create($this->mediaProvider(), ['en', 'de']);
-        $variant = $this->productWithLocales(['en'], withDocuments: false);
+        $variant = $this->productWithLocales(['en']);
         $variant->setType(ProductInterface::TYPE_VARIANT);
 
         $text = \implode("\n", $checker->check($variant, ['title' => 'Shirt red'], 'en'));
@@ -132,7 +132,7 @@ final class ProductCompletenessCheckerTest extends TestCase
         $variant = $this->productWithLocales(['en']);
         $variant->setType(ProductInterface::TYPE_VARIANT);
 
-        $this->assertSame([], $checker->check($variant, ['code' => 'V-1', 'url' => '/products/v-1'], 'en'));
+        $this->assertSame([], $checker->check($variant, ['code' => 'V-1', 'url' => '/products/v-1', 'medias' => [4]], 'en'));
     }
 
     public function testLocalesFromTheUnlocalizedDimensionCountAsContent(): void
@@ -209,6 +209,7 @@ final class ProductCompletenessCheckerTest extends TestCase
             'excerptTags' => [2],
             'seo' => ['title' => 'Shirt', 'description' => 'A shirt'],
             'details' => ['image' => ['id' => 3]],
+            'medias' => [4],
             'excerpt' => ['image' => ['id' => 5]],
         ];
     }
@@ -216,15 +217,9 @@ final class ProductCompletenessCheckerTest extends TestCase
     /**
      * @param list<string> $locales
      */
-    private function productWithLocales(array $locales, bool $withDocuments = true): Product
+    private function productWithLocales(array $locales): Product
     {
         $product = new Product('uuid-1');
-        if ($withDocuments) {
-            $media = $this->createStub(MediaInterface::class);
-            $media->method('getId')->willReturn(4);
-            $product->addMedia($media);
-        }
-
         foreach ($locales as $locale) {
             $content = new ProductDimensionContent($product);
             $content->setLocale($locale);

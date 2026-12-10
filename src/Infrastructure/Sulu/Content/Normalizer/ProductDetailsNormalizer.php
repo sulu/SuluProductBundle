@@ -48,7 +48,6 @@ class ProductDetailsNormalizer implements NormalizerInterface
         $normalizedData['mainCategory'] = $object->getMainCategory()?->getId();
         $normalizedData['status'] = $object->getStatus();
         $normalizedData['details'] = $object->getDetailsData();
-        $normalizedData['medias'] = $object->getResource()->getMediaIds();
         $normalizedData['type'] = $object->getResource()->getType();
         $normalizedData['position'] = $object->getResource()->getPosition();
 

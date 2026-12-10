@@ -16,6 +16,7 @@ namespace Sulu\Product\Domain\Model;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Sulu\Bundle\CategoryBundle\Entity\CategoryInterface;
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Content\Domain\Model\AuditableTrait;
 use Sulu\Content\Domain\Model\AuthorTrait;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
@@ -78,6 +79,11 @@ class ProductDimensionContent implements ProductDimensionContentInterface
      */
     protected Collection $associations;
 
+    /**
+     * @var Collection<int, MediaInterface>
+     */
+    protected Collection $medias;
+
     protected string $status = self::DEFAULT_STATUS;
 
     /**
@@ -91,6 +97,7 @@ class ProductDimensionContent implements ProductDimensionContentInterface
         $this->additionalWebspaces = new ArrayCollection();
         $this->attributes = new ArrayCollection();
         $this->associations = new ArrayCollection();
+        $this->medias = new ArrayCollection();
         $this->created = new \DateTimeImmutable();
         $this->changed = new \DateTimeImmutable();
     }
@@ -358,6 +365,38 @@ class ProductDimensionContent implements ProductDimensionContentInterface
         \usort($associations, static fn (ProductAssociationInterface $a, ProductAssociationInterface $b) => $a->getPosition() <=> $b->getPosition());
 
         return $associations;
+    }
+
+    /**
+     * @return Collection<int, MediaInterface>
+     */
+    public function getMedias(): Collection
+    {
+        return $this->medias;
+    }
+
+    public function getMediaIds(): array
+    {
+        $ids = $this->medias->map(static fn (MediaInterface $media): int => $media->getId())->toArray();
+        \sort($ids);
+
+        return $ids;
+    }
+
+    public function addMedia(MediaInterface $media): static
+    {
+        if (!$this->medias->contains($media)) {
+            $this->medias->add($media);
+        }
+
+        return $this;
+    }
+
+    public function removeMedia(MediaInterface $media): static
+    {
+        $this->medias->removeElement($media);
+
+        return $this;
     }
 
     public function getStatus(): string

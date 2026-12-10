@@ -22,6 +22,7 @@ use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
 use Sulu\Bundle\MediaBundle\Media\Exception\MediaNotFoundException;
 use Sulu\Product\Application\Media\ProductMediaUpdater;
 use Sulu\Product\Domain\Model\Product;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Webmozart\Assert\InvalidArgumentException;
 
 #[CoversClass(ProductMediaUpdater::class)]
@@ -29,58 +30,58 @@ class ProductMediaUpdaterTest extends TestCase
 {
     use ProphecyTrait;
 
-    public function testReplacesTheDocumentsOfTheProduct(): void
+    public function testReplacesTheDocumentsOfTheDimensionContent(): void
     {
         $updater = $this->updater([1, 2, 3]);
-        $product = new Product();
-        $updater->update($product, [1, 2]);
+        $dimensionContent = new ProductDimensionContent(new Product());
+        $updater->update($dimensionContent, [1, 2]);
 
-        $updater->update($product, [2, 3]);
+        $updater->update($dimensionContent, [2, 3]);
 
-        $this->assertSame([2, 3], $product->getMediaIds());
+        $this->assertSame([2, 3], $dimensionContent->getMediaIds());
     }
 
     public function testRemovesAllDocumentsForAnEmptyList(): void
     {
         $updater = $this->updater([1]);
-        $product = new Product();
-        $updater->update($product, [1]);
+        $dimensionContent = new ProductDimensionContent(new Product());
+        $updater->update($dimensionContent, [1]);
 
-        $updater->update($product, []);
+        $updater->update($dimensionContent, []);
 
-        $this->assertSame([], $product->getMediaIds());
+        $this->assertSame([], $dimensionContent->getMediaIds());
     }
 
     public function testAcceptsIdsAsNumericStrings(): void
     {
-        $product = new Product();
+        $dimensionContent = new ProductDimensionContent(new Product());
 
-        $this->updater([5])->update($product, ['5']);
+        $this->updater([5])->update($dimensionContent, ['5']);
 
-        $this->assertSame([5], $product->getMediaIds());
+        $this->assertSame([5], $dimensionContent->getMediaIds());
     }
 
-    public function testAMediaThatDoesNotExistFailsAndLeavesTheProductUntouched(): void
+    public function testAMediaThatDoesNotExistFailsAndLeavesTheDocumentsUntouched(): void
     {
         $updater = $this->updater([1]);
-        $product = new Product();
-        $updater->update($product, [1]);
+        $dimensionContent = new ProductDimensionContent(new Product());
+        $updater->update($dimensionContent, [1]);
 
         try {
-            $updater->update($product, [1, 99]);
+            $updater->update($dimensionContent, [1, 99]);
             $this->fail('Expected a MediaNotFoundException.');
         } catch (MediaNotFoundException $exception) {
             $this->assertStringContainsString('99', $exception->getMessage());
         }
 
-        $this->assertSame([1], $product->getMediaIds());
+        $this->assertSame([1], $dimensionContent->getMediaIds());
     }
 
     public function testRejectsIdsThatAreNotIntegers(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        $this->updater([1])->update(new Product(), ['one']);
+        $this->updater([1])->update(new ProductDimensionContent(new Product()), ['one']);
     }
 
     /**

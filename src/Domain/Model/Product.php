@@ -15,7 +15,6 @@ namespace Sulu\Product\Domain\Model;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Component\Persistence\Model\AuditableTrait;
 use Sulu\Content\Domain\Model\ContentRichEntityTrait;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -41,15 +40,11 @@ class Product implements ProductInterface
     /** @var Collection<int, ProductInterface> */
     protected Collection $variants;
 
-    /** @var Collection<int, MediaInterface> */
-    protected Collection $medias;
-
     public function __construct(?string $uuid = null)
     {
         $this->uuid = $uuid ?: Uuid::v7()->toRfc4122();
         $this->initializeDimensionContents();
         $this->variants = new ArrayCollection();
-        $this->medias = new ArrayCollection();
     }
 
     public function getId(): string
@@ -119,35 +114,14 @@ class Product implements ProductInterface
         return $this->variants;
     }
 
-    /**
-     * @return Collection<int, MediaInterface>
-     */
-    public function getMedias(): Collection
+    public function findUnlocalizedDimensionContent(string $stage): ?ProductDimensionContentInterface
     {
-        return $this->medias;
-    }
-
-    public function getMediaIds(): array
-    {
-        $ids = $this->medias->map(static fn (MediaInterface $media): int => $media->getId())->toArray();
-        \sort($ids);
-
-        return $ids;
-    }
-
-    public function addMedia(MediaInterface $media): self
-    {
-        if (!$this->medias->contains($media)) {
-            $this->medias->add($media);
+        foreach ($this->getDimensionContents() as $dimensionContent) {
+            if (null === $dimensionContent->getLocale() && $stage === $dimensionContent->getStage()) {
+                return $dimensionContent;
+            }
         }
 
-        return $this;
-    }
-
-    public function removeMedia(MediaInterface $media): self
-    {
-        $this->medias->removeElement($media);
-
-        return $this;
+        return null;
     }
 }

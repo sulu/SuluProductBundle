@@ -386,7 +386,7 @@ class ProductResolver implements ResolverInterface
             $documentsField = new FieldMetadata('details/documents');
             $documentsField->setType('media_selection');
             $items['documents'] = $documentsField;
-            $data['documents'] = ['ids' => $dimensionContent->getResource()->getMediaIds()];
+            $data['documents'] = ['ids' => $dimensionContent->getMediaIds()];
         }
 
         // Filtered before resolving: an unrequested field must not reach its property resolver.

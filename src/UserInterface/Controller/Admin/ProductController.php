@@ -39,6 +39,7 @@ use Sulu\Product\Application\Message\RemoveProductTranslationMessage;
 use Sulu\Product\Application\Message\RestoreProductVersionMessage;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
+use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductAdmin;
@@ -153,7 +154,10 @@ final class ProductController implements SecuredControllerInterface
             $dimensionContent = $this->contentManager->resolve($product, $dimensionAttributes);
         } catch (ContentNotFoundException) {
             // the documents belong to no locale, and the Documents tab adds to them
-            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE, 'medias' => $product->getMediaIds()]);
+            return new JsonResponse([
+                'template' => ProductInterface::TEMPLATE_TYPE,
+                'medias' => $product->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_DRAFT)?->getMediaIds() ?? [],
+            ]);
         }
 
         $normalizedContent = $this->contentManager->normalize($dimensionContent);
@@ -202,11 +206,12 @@ final class ProductController implements SecuredControllerInterface
 
     public function putAction(Request $request, string $id): Response
     {
+        $submitted = $request->request->all();
+        // The Documents tab sets them, a form still open in another browser tab would bring back its own copy.
+        unset($submitted['medias']);
+
         /** @var ModifyProductMessageData $data */
-        $data = \array_replace(
-            $request->request->all(),
-            ['locale' => $this->getLocale($request)],
-        );
+        $data = \array_replace($submitted, ['locale' => $this->getLocale($request)]);
 
         $message = new ModifyProductMessage(['uuid' => $id], $data);
 
@@ -226,8 +231,8 @@ final class ProductController implements SecuredControllerInterface
     }
 
     /**
-     * Replaces the documents of the product with `medias`, the list of media ids the
-     * `sulu_contact.add_media` toolbar action of the Documents tab sends.
+     * Replaces the draft documents of the product with `medias`, the list of media ids the
+     * `sulu_contact.add_media` toolbar action of the Documents tab sends. Publishing takes them live.
      */
     public function patchAction(Request $request, string $id): Response
     {
@@ -238,8 +243,8 @@ final class ProductController implements SecuredControllerInterface
         }
 
         try {
-            /** @var ProductInterface $product */
-            $product = $this->handle(new Envelope(new ModifyProductMediasMessage($id, $mediaIds), [new EnableFlushStamp()]));
+            /** @var ProductDimensionContentInterface $dimensionContent */
+            $dimensionContent = $this->handle(new Envelope(new ModifyProductMediasMessage($id, $mediaIds), [new EnableFlushStamp()]));
         } catch (ProductNotFoundException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         } catch (MediaNotFoundException $e) {
@@ -248,7 +253,7 @@ final class ProductController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
         }
 
-        return new JsonResponse(['id' => $id, 'medias' => $product->getMediaIds()]);
+        return new JsonResponse(['id' => $id, 'medias' => $dimensionContent->getMediaIds()]);
     }
 
     public function deleteAction(Request $request, string $id): Response

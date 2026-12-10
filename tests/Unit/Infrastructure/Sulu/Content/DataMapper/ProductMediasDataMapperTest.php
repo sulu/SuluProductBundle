@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of Sulu.
+ *
+ * (c) Sulu GmbH
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace Sulu\Product\Tests\Unit\Infrastructure\Sulu\Content\DataMapper;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use Prophecy\PhpUnit\ProphecyTrait;
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
+use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
+use Sulu\Product\Application\Media\ProductMediaUpdater;
+use Sulu\Product\Domain\Model\Product;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
+use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductMediasDataMapper;
+
+#[CoversClass(ProductMediasDataMapper::class)]
+class ProductMediasDataMapperTest extends TestCase
+{
+    use ProphecyTrait;
+
+    private ProductDimensionContent $unlocalized;
+
+    private ProductDimensionContent $localized;
+
+    protected function setUp(): void
+    {
+        $product = new Product();
+        $this->unlocalized = new ProductDimensionContent($product);
+        $this->localized = new ProductDimensionContent($product);
+        $this->localized->setLocale('en');
+    }
+
+    public function testMapsTheMediasOntoTheUnlocalizedDimensionContent(): void
+    {
+        $this->mapper()->map($this->unlocalized, $this->localized, ['medias' => [3, 1]]);
+
+        $this->assertSame([1, 3], $this->unlocalized->getMediaIds());
+        $this->assertSame([], $this->localized->getMediaIds());
+    }
+
+    public function testTheDocumentsOfTheDetailsWinOverTheMedias(): void
+    {
+        $this->mapper()->map($this->unlocalized, $this->localized, [
+            'medias' => [1],
+            'details' => ['documents' => ['ids' => [2]]],
+        ]);
+
+        $this->assertSame([2], $this->unlocalized->getMediaIds());
+    }
+
+    public function testLeavesTheDocumentsWithoutMediasOrDocuments(): void
+    {
+        $mapper = $this->mapper();
+        $mapper->map($this->unlocalized, $this->localized, ['medias' => [1]]);
+
+        $mapper->map($this->unlocalized, $this->localized, ['details' => ['shortDescription' => 'Text']]);
+
+        $this->assertSame([1], $this->unlocalized->getMediaIds());
+    }
+
+    private function mapper(): ProductMediasDataMapper
+    {
+        $repository = $this->prophesize(MediaRepositoryInterface::class);
+        foreach ([1, 2, 3] as $id) {
+            $media = $this->prophesize(MediaInterface::class);
+            $media->getId()->willReturn($id);
+            $repository->findMediaById($id)->willReturn($media->reveal());
+        }
+
+        return new ProductMediasDataMapper(new ProductMediaUpdater($repository->reveal()));
+    }
+}

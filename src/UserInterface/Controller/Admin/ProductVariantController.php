@@ -204,7 +204,10 @@ final class ProductVariantController implements SecuredControllerInterface
         try {
             $dimensionContent = $this->contentManager->resolve($variant, $dimensionAttributes);
         } catch (ContentNotFoundException) {
-            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE, 'medias' => $variant->getMediaIds()]);
+            return new JsonResponse([
+                'template' => ProductInterface::TEMPLATE_TYPE,
+                'medias' => $variant->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_DRAFT)?->getMediaIds() ?? [],
+            ]);
         }
 
         $normalizedContent = $this->contentManager->normalize($dimensionContent);
@@ -446,6 +449,8 @@ final class ProductVariantController implements SecuredControllerInterface
     private function buildData(Request $request, string $parentId, ProductFamilyInterface $family): array
     {
         $requestData = $request->request->all();
+        // The Documents tab sets them, a form still open in another browser tab would bring back its own copy.
+        unset($requestData['medias']);
 
         $data = \array_replace(
             $requestData,

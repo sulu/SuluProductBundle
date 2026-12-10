@@ -15,11 +15,13 @@ namespace Sulu\Product\Tests\Functional\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
+use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Tests\Functional\Traits\CreateMediaTrait;
-use Sulu\Product\Application\Mapper\ProductMediaMapper;
 use Sulu\Product\Application\Media\ProductMediaUpdater;
 use Sulu\Product\Application\Message\ModifyProductMediasMessage;
 use Sulu\Product\Application\MessageHandler\ModifyProductMediasMessageHandler;
+use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
+use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductMediasDataMapper;
 use Sulu\Product\UserInterface\Controller\Admin\ProductController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductMediaController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductVariantController;
@@ -31,7 +33,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 #[CoversClass(ModifyProductMediasMessageHandler::class)]
 #[CoversClass(ModifyProductMediasMessage::class)]
 #[CoversClass(ProductMediaUpdater::class)]
-#[CoversClass(ProductMediaMapper::class)]
+#[CoversClass(ProductMediasDataMapper::class)]
 final class ProductDocumentsTest extends SuluTestCase
 {
     use CreateMediaTrait;
@@ -175,6 +177,23 @@ final class ProductDocumentsTest extends SuluTestCase
         $this->put($id, ['details' => ['shortDescription' => '<p>Hi</p>'], 'medias' => []]);
 
         $this->assertSame([$media], $this->getProduct($id)['medias']);
+    }
+
+    public function testTheDocumentsGoLiveWithThePublish(): void
+    {
+        $id = $this->createProduct();
+        $media = $this->createMediaId();
+        $this->put($id, [], 'publish');
+
+        $this->patch($id, [$media]);
+
+        $this->assertSame([], $this->mediaIdsOfStage($id, DimensionContentInterface::STAGE_LIVE));
+        $this->assertSame('draft', $this->getProduct($id)['workflowPlace']);
+
+        $this->put($id, [], 'publish');
+
+        $this->assertSame([$media], $this->mediaIdsOfStage($id, DimensionContentInterface::STAGE_LIVE));
+        $this->assertSame([$media], $this->mediaIdsOfStage($id, DimensionContentInterface::STAGE_DRAFT));
     }
 
     public function testAnEmptyListInTheDetailsRemovesTheDocuments(): void
@@ -323,11 +342,11 @@ final class ProductDocumentsTest extends SuluTestCase
     /**
      * @param array<string, mixed> $data
      */
-    private function put(string $id, array $data): void
+    private function put(string $id, array $data, string $action = 'draft'): void
     {
         $this->client->request(
             'PUT',
-            '/admin/api/products/' . $id . '.json?locale=en&action=draft',
+            '/admin/api/products/' . $id . '.json?locale=en&action=' . $action,
             [],
             [],
             [],
@@ -346,6 +365,18 @@ final class ProductDocumentsTest extends SuluTestCase
 
         /** @var array<string, mixed> */
         return \json_decode((string) $this->client->getResponse()->getContent(), true);
+    }
+
+    /**
+     * @return int[]
+     */
+    private function mediaIdsOfStage(string $id, string $stage): array
+    {
+        self::getEntityManager()->clear();
+        /** @var ProductRepositoryInterface $repository */
+        $repository = self::getContainer()->get('sulu_product.product_repository');
+
+        return $repository->getOneBy(['uuid' => $id])->findUnlocalizedDimensionContent($stage)?->getMediaIds() ?? [];
     }
 
     /**

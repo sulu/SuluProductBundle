@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Sulu\Product\Domain\Model;
 
 use Doctrine\Common\Collections\Collection;
-use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Component\Persistence\Model\AuditableInterface;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
 
@@ -65,18 +64,7 @@ interface ProductInterface extends AuditableInterface, ContentRichEntityInterfac
     public function setPosition(int $position): self;
 
     /**
-     * The documents of the product, shown on its Documents tab.
-     *
-     * @return Collection<int, MediaInterface>
+     * The dimension content of the stage that every locale shares, if it is loaded.
      */
-    public function getMedias(): Collection;
-
-    /**
-     * @return int[] ids of the documents, ascending
-     */
-    public function getMediaIds(): array;
-
-    public function addMedia(MediaInterface $media): self;
-
-    public function removeMedia(MediaInterface $media): self;
+    public function findUnlocalizedDimensionContent(string $stage): ?ProductDimensionContentInterface;
 }

@@ -316,11 +316,11 @@ class ProductResolverDetailsTest extends ProductResolverTestCase
         self::assertNull($imageView->getView()['id']);
     }
 
-    public function testResolvesDocumentsOfTheProductThroughMediaSelectionPropertyResolver(): void
+    public function testResolvesTheDocumentsThroughMediaSelectionPropertyResolver(): void
     {
         $dc = $this->makeDimensionContent();
-        $dc->getResource()->addMedia($this->media(9));
-        $dc->getResource()->addMedia($this->media(7));
+        $dc->addMedia($this->media(9));
+        $dc->addMedia($this->media(7));
 
         $resolvables = $this->contentViewAt($dc, 'documents')->getContent();
         self::assertIsArray($resolvables);
@@ -347,7 +347,7 @@ class ProductResolverDetailsTest extends ProductResolverTestCase
     public function testDocumentsAreOnlyResolvedWhenRequested(): void
     {
         $dc = $this->makeDimensionContent();
-        $dc->getResource()->addMedia($this->media(7));
+        $dc->addMedia($this->media(7));
 
         $content = $this->resolver->resolve($dc, ['title' => 'title']);
 

@@ -66,7 +66,7 @@ final readonly class ProductCompletenessChecker
                 }
             }
 
-            if ([] === $product->getMediaIds()) {
+            if (self::isEmpty($normalized['medias'] ?? null)) {
                 $recommendations[] = self::mediaRecommendation('details', 'documents', true);
             }
 
@@ -114,7 +114,7 @@ final readonly class ProductCompletenessChecker
             }
         }
 
-        if ([] === $product->getMediaIds()) {
+        if (self::isEmpty($normalized['medias'] ?? null)) {
             $recommendations[] = self::mediaRecommendation('details', 'documents', true);
         }
 

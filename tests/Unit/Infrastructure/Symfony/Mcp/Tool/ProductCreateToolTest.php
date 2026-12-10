@@ -38,7 +38,6 @@ use Sulu\Product\Infrastructure\Symfony\Mcp\Tool\ProductCreateTool;
 use Sulu\Product\Tests\Unit\Fixture\ArrayMetadataProvider;
 use Sulu\Product\Tests\Unit\Fixture\CompletenessCheckerFactory;
 use Sulu\Product\Tests\Unit\Fixture\CoreExtensionFormKeys;
-use Sulu\Product\Tests\Unit\Fixture\DocumentedProductFactory;
 use Sulu\Product\Tests\Unit\Fixture\FixedBlockIdGenerator;
 use Sulu\Product\Tests\Unit\Fixture\ProductContentMetadata;
 use Sulu\Product\Tests\Unit\Fixture\ProductUrlHelperFactory;
@@ -108,7 +107,7 @@ final class ProductCreateToolTest extends TestCase
 
     public function testCreateProductOmitsRecommendationsForACompleteProduct(): void
     {
-        $this->expectDispatch(DocumentedProductFactory::create('new-uuid'));
+        $this->expectDispatch(new Product('new-uuid'));
         $this->contentManager->resolve(Argument::cetera())->willReturn(new ProductDimensionContent(new Product()));
         $this->contentManager->normalize(Argument::cetera())->willReturn([
             'title' => 'Shirt',
@@ -117,6 +116,7 @@ final class ProductCreateToolTest extends TestCase
             'excerptCategories' => [1],
             'excerptTags' => [2],
             'seo' => ['title' => 'Shirt', 'description' => 'A shirt'],
+            'medias' => [4],
         ]);
 
         $result = $this->tool->createProduct('en', 'family-uuid', 'Shirt');

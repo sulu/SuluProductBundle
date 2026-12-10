@@ -22,6 +22,7 @@ use Sulu\Component\Rest\ListBuilder\FieldDescriptorInterface;
 use Sulu\Component\Rest\ListBuilder\Metadata\FieldDescriptorFactoryInterface;
 use Sulu\Component\Security\Authentication\UserInterface;
 use Sulu\Component\Security\SecuredControllerInterface;
+use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushStamp;
 use Sulu\Product\Application\Message\ModifyProductMediasMessage;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
@@ -35,7 +36,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
- * The documents of a product, listed on its Documents tab. The product is passed as `contactId` because the
+ * The draft documents of a product, listed on its Documents tab. The product is passed as `contactId` because the
  * `sulu_contact.add_media` and `sulu_contact.delete_media` toolbar actions of the contact bundle read that list option.
  *
  * @internal
@@ -46,6 +47,7 @@ final class ProductMediaController implements SecuredControllerInterface
 
     /**
      * @param class-string $productClass
+     * @param class-string $dimensionContentClass
      * @param class-string $mediaClass
      */
     public function __construct(
@@ -56,6 +58,7 @@ final class ProductMediaController implements SecuredControllerInterface
         private MediaListRepresentationFactory $mediaListRepresentationFactory,
         private FieldDescriptorFactoryInterface $fieldDescriptorFactory,
         private string $productClass,
+        private string $dimensionContentClass,
         private string $mediaClass,
     ) {
     }
@@ -87,9 +90,14 @@ final class ProductMediaController implements SecuredControllerInterface
                     $this->productClass,
                     $this->productClass . '.uuid = :contactId',
                 ),
+                $this->dimensionContentClass => new DoctrineJoinDescriptor(
+                    $this->dimensionContentClass,
+                    $this->productClass . '.dimensionContents',
+                    $this->dimensionContentClass . '.locale IS NULL AND ' . $this->dimensionContentClass . '.stage = :stage',
+                ),
                 self::MEDIA_ENTITY_KEY => new DoctrineJoinDescriptor(
                     self::MEDIA_ENTITY_KEY,
-                    $this->productClass . '.medias',
+                    $this->dimensionContentClass . '.medias',
                     self::MEDIA_ENTITY_KEY . '.id = ' . $this->mediaClass . '.id',
                     DoctrineJoinDescriptor::JOIN_METHOD_INNER,
                 ),
@@ -106,6 +114,7 @@ final class ProductMediaController implements SecuredControllerInterface
             null,
         );
         $listBuilder->setParameter('contactId', $productUuid);
+        $listBuilder->setParameter('stage', DimensionContentInterface::STAGE_DRAFT);
         $listBuilder->where($fieldDescriptors['contactId'], $productUuid);
 
         $listRepresentation = $this->mediaListRepresentationFactory->getListRepresentation(
@@ -131,9 +140,10 @@ final class ProductMediaController implements SecuredControllerInterface
             return new JsonResponse($exception->toArray(), 404);
         }
 
-        $mediaIds = \array_values(\array_diff($product->getMediaIds(), [$id]));
+        $currentMediaIds = $product->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_DRAFT)?->getMediaIds() ?? [];
+        $mediaIds = \array_values(\array_diff($currentMediaIds, [$id]));
 
-        if (\count($mediaIds) === \count($product->getMediaIds())) {
+        if (\count($mediaIds) === \count($currentMediaIds)) {
             $exception = new EntityNotFoundException($this->mediaClass, $id);
 
             return new JsonResponse($exception->toArray(), 404);

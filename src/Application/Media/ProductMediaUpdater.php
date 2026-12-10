@@ -16,7 +16,7 @@ namespace Sulu\Product\Application\Media;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
 use Sulu\Bundle\MediaBundle\Media\Exception\MediaNotFoundException;
-use Sulu\Product\Domain\Model\ProductInterface;
+use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Webmozart\Assert\Assert;
 
 /**
@@ -36,7 +36,7 @@ final class ProductMediaUpdater
      *
      * @throws MediaNotFoundException
      */
-    public function update(ProductInterface $product, array $mediaIds): void
+    public function update(ProductDimensionContentInterface $dimensionContent, array $mediaIds): void
     {
         Assert::allIntegerish($mediaIds);
 
@@ -51,14 +51,14 @@ final class ProductMediaUpdater
             $medias[$media->getId()] = $media;
         }
 
-        foreach ($product->getMedias()->toArray() as $current) {
+        foreach ($dimensionContent->getMedias()->toArray() as $current) {
             if (!isset($medias[$current->getId()])) {
-                $product->removeMedia($current);
+                $dimensionContent->removeMedia($current);
             }
         }
 
         foreach ($medias as $media) {
-            $product->addMedia($media);
+            $dimensionContent->addMedia($media);
         }
     }
 }
