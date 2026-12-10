@@ -29,6 +29,7 @@ use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Infrastructure\Symfony\Mcp\Tool\ProductGetTool;
 use Sulu\Product\Tests\Unit\Fixture\CompletenessCheckerFactory;
+use Sulu\Product\Tests\Unit\Fixture\DocumentedProductFactory;
 use Sulu\Product\Tests\Unit\Fixture\ProjectLocalesFactory;
 
 #[CoversClass(ProductGetTool::class)]
@@ -89,7 +90,7 @@ final class ProductGetToolTest extends TestCase
 
     public function testGetProductOmitsRecommendationsForACompleteProduct(): void
     {
-        $this->productRepository->getOneBy(Argument::cetera())->willReturn(new Product('product-uuid'));
+        $this->productRepository->getOneBy(Argument::cetera())->willReturn(DocumentedProductFactory::create('product-uuid'));
         $this->contentManager->resolve(Argument::cetera())->willReturn(new ProductDimensionContent(new Product()));
         $this->contentManager->normalize(Argument::cetera())->willReturn([
             'title' => 'Red Shirt',

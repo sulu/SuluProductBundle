@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sulu\Product\Domain\Model;
 
 use Doctrine\Common\Collections\Collection;
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Component\Persistence\Model\AuditableInterface;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
 
@@ -25,7 +26,6 @@ interface ProductInterface extends AuditableInterface, ContentRichEntityInterfac
     public const TEMPLATE_TYPE = 'product';
     public const RESOURCE_KEY = 'products';
     public const FORM_KEY = 'product_details';
-    public const FORM_KEY_DOCUMENTS = 'product_documents';
     public const LIST_KEY = 'products';
 
     public const LIST_KEY_VARIANTS = 'product_variants';
@@ -63,4 +63,20 @@ interface ProductInterface extends AuditableInterface, ContentRichEntityInterfac
     public function getPosition(): int;
 
     public function setPosition(int $position): self;
+
+    /**
+     * The documents of the product, shown on its Documents tab.
+     *
+     * @return Collection<int, MediaInterface>
+     */
+    public function getMedias(): Collection;
+
+    /**
+     * @return int[] ids of the documents, ascending
+     */
+    public function getMediaIds(): array;
+
+    public function addMedia(MediaInterface $media): self;
+
+    public function removeMedia(MediaInterface $media): self;
 }

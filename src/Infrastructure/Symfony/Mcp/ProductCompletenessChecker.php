@@ -60,10 +60,14 @@ final readonly class ProductCompletenessChecker
             }
 
             $details = \is_array($normalized['details'] ?? null) ? $normalized['details'] : [];
-            foreach ($this->detailsMediaFields($locale) as $field => $multiple) {
+            foreach ($this->mediaFields(ProductInterface::FORM_KEY, 'details', $locale) as $field => $multiple) {
                 if (self::isEmptyMedia($details[$field] ?? null)) {
                     $recommendations[] = self::mediaRecommendation('details', $field, $multiple);
                 }
+            }
+
+            if ([] === $product->getMediaIds()) {
+                $recommendations[] = self::mediaRecommendation('details', 'documents', true);
             }
 
             $missingLocales = $this->missingLocales($product, $locale);
@@ -104,10 +108,14 @@ final readonly class ProductCompletenessChecker
         }
 
         $details = \is_array($normalized['details'] ?? null) ? $normalized['details'] : [];
-        foreach ($this->detailsMediaFields($locale) as $field => $multiple) {
+        foreach ($this->mediaFields(ProductInterface::FORM_KEY, 'details', $locale) as $field => $multiple) {
             if (self::isEmptyMedia($details[$field] ?? null)) {
                 $recommendations[] = self::mediaRecommendation('details', $field, $multiple);
             }
+        }
+
+        if ([] === $product->getMediaIds()) {
+            $recommendations[] = self::mediaRecommendation('details', 'documents', true);
         }
 
         $excerpt = \is_array($normalized['excerpt'] ?? null) ? $normalized['excerpt'] : [];
@@ -146,17 +154,6 @@ final readonly class ProductCompletenessChecker
         $page = $url['page'] ?? null;
 
         return \is_array($page) && \is_string($page['uuid'] ?? null) && '' !== $page['uuid'];
-    }
-
-    /**
-     * @return array<string, bool>
-     */
-    private function detailsMediaFields(string $locale): array
-    {
-        return [
-            ...$this->mediaFields(ProductInterface::FORM_KEY, 'details', $locale),
-            ...$this->mediaFields(ProductInterface::FORM_KEY_DOCUMENTS, 'details', $locale),
-        ];
     }
 
     /**

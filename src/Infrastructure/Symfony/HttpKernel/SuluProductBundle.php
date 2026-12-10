@@ -40,7 +40,9 @@ use Sulu\Product\Application\Mapper\ProductContentMapper;
 use Sulu\Product\Application\Mapper\ProductFamilyMapper;
 use Sulu\Product\Application\Mapper\ProductFamilyMapperInterface;
 use Sulu\Product\Application\Mapper\ProductMapperInterface;
+use Sulu\Product\Application\Mapper\ProductMediaMapper;
 use Sulu\Product\Application\Mapper\ProductParentMapper;
+use Sulu\Product\Application\Media\ProductMediaUpdater;
 use Sulu\Product\Application\MessageHandler\ApplyWorkflowTransitionProductMessageHandler;
 use Sulu\Product\Application\MessageHandler\CopyLocaleProductMessageHandler;
 use Sulu\Product\Application\MessageHandler\CreateAttributeGroupMessageHandler;
@@ -50,6 +52,7 @@ use Sulu\Product\Application\MessageHandler\CreateProductMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyAttributeGroupMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyAttributeMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyProductFamilyMessageHandler;
+use Sulu\Product\Application\MessageHandler\ModifyProductMediasMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyProductMessageHandler;
 use Sulu\Product\Application\MessageHandler\RemoveAttributeGroupMessageHandler;
 use Sulu\Product\Application\MessageHandler\RemoveAttributeMessageHandler;
@@ -221,6 +224,7 @@ use Sulu\Product\UserInterface\Controller\Admin\MeasurementFamilyController;
 use Sulu\Product\UserInterface\Controller\Admin\MeasurementUnitController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductFamilyController;
+use Sulu\Product\UserInterface\Controller\Admin\ProductMediaController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductVariantController;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -616,6 +620,19 @@ final class SuluProductBundle extends AbstractBundle
             ])
             ->tag('sulu_product.product_mapper', ['priority' => 10]);
 
+        $services->set('sulu_product.product_media_updater')
+            ->class(ProductMediaUpdater::class)
+            ->args([
+                new Reference('sulu.repository.media'),
+            ]);
+
+        $services->set('sulu_product.product_media_mapper')
+            ->class(ProductMediaMapper::class)
+            ->args([
+                new Reference('sulu_product.product_media_updater'),
+            ])
+            ->tag('sulu_product.product_mapper', ['priority' => 10]);
+
         // Message Handler services
         $services->set('sulu_product.create_product_handler')
             ->class(CreateProductMessageHandler::class)
@@ -633,6 +650,14 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_product.product_repository'),
                 tagged_iterator('sulu_product.product_mapper'),
                 new Reference('sulu_activity.domain_event_collector'),
+            ])
+            ->tag('messenger.message_handler');
+
+        $services->set('sulu_product.modify_product_medias_handler')
+            ->class(ModifyProductMediasMessageHandler::class)
+            ->args([
+                new Reference('sulu_product.product_repository'),
+                new Reference('sulu_product.product_media_updater'),
             ])
             ->tag('messenger.message_handler');
 
@@ -1204,6 +1229,21 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_core.list_builder.field_descriptor_factory'),
                 new Reference('sulu_core.doctrine_list_builder_factory'),
                 new Reference('sulu_core.doctrine_rest_helper'),
+            ])
+            ->tag('sulu.context', ['context' => 'admin']);
+
+        $services->set('sulu_product.admin_product_media_controller')
+            ->class(ProductMediaController::class)
+            ->public()
+            ->args([
+                new Reference('sulu_product.product_repository'),
+                new Reference('sulu_message_bus'),
+                new Reference('security.token_storage'),
+                new Reference('sulu_media.media_list_builder_factory'),
+                new Reference('sulu_media.media_list_representation_factory'),
+                new Reference('sulu_core.list_builder.field_descriptor_factory'),
+                '%sulu.model.product.class%',
+                '%sulu.model.media.class%',
             ])
             ->tag('sulu.context', ['context' => 'admin']);
 
@@ -1909,6 +1949,13 @@ final class SuluProductBundle extends AbstractBundle
                             // Deep links, e.g. in notifications, open the product edit view.
                             'views' => [
                                 'detail' => ProductAdmin::EDIT_TABS_VIEW,
+                            ],
+                        ],
+                        // The core toolbar actions of the Documents tab list and patch it, the way they do for contacts.
+                        'product_media' => [
+                            'routes' => [
+                                'list' => 'sulu_product.get_product_medias',
+                                'detail' => 'sulu_product.delete_product_media',
                             ],
                         ],
                         ProductInterface::LIST_KEY_VERSIONS => [

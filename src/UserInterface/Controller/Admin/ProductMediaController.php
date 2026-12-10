@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of Sulu.
+ *
+ * (c) Sulu GmbH
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace Sulu\Product\UserInterface\Controller\Admin;
+
+use Sulu\Bundle\MediaBundle\Media\ListBuilderFactory\MediaListBuilderFactory;
+use Sulu\Bundle\MediaBundle\Media\ListRepresentationFactory\MediaListRepresentationFactory;
+use Sulu\Component\Rest\Exception\EntityNotFoundException;
+use Sulu\Component\Rest\ListBuilder\Doctrine\FieldDescriptor\DoctrineFieldDescriptor;
+use Sulu\Component\Rest\ListBuilder\Doctrine\FieldDescriptor\DoctrineJoinDescriptor;
+use Sulu\Component\Rest\ListBuilder\FieldDescriptorInterface;
+use Sulu\Component\Rest\ListBuilder\Metadata\FieldDescriptorFactoryInterface;
+use Sulu\Component\Security\Authentication\UserInterface;
+use Sulu\Component\Security\SecuredControllerInterface;
+use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushStamp;
+use Sulu\Product\Application\Message\ModifyProductMediasMessage;
+use Sulu\Product\Domain\Exception\ProductNotFoundException;
+use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
+use Sulu\Product\Infrastructure\Sulu\Admin\ProductAdmin;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+
+/**
+ * The documents of a product, listed on its Documents tab. The product is passed as `contactId` because the
+ * `sulu_contact.add_media` and `sulu_contact.delete_media` toolbar actions of the contact bundle read that list option.
+ *
+ * @internal
+ */
+final class ProductMediaController implements SecuredControllerInterface
+{
+    private const MEDIA_ENTITY_KEY = 'product_media';
+
+    /**
+     * @param class-string $productClass
+     * @param class-string $mediaClass
+     */
+    public function __construct(
+        private ProductRepositoryInterface $productRepository,
+        private MessageBusInterface $messageBus,
+        private TokenStorageInterface $tokenStorage,
+        private MediaListBuilderFactory $mediaListBuilderFactory,
+        private MediaListRepresentationFactory $mediaListRepresentationFactory,
+        private FieldDescriptorFactoryInterface $fieldDescriptorFactory,
+        private string $productClass,
+        private string $mediaClass,
+    ) {
+    }
+
+    public function cgetAction(Request $request): Response
+    {
+        $productUuid = (string) $request->query->get('contactId', '');
+
+        try {
+            $this->productRepository->getOneBy(['uuid' => $productUuid]);
+        } catch (ProductNotFoundException $e) {
+            $exception = new EntityNotFoundException($e->getModel(), $productUuid, $e);
+
+            return new JsonResponse($exception->toArray(), 404);
+        }
+
+        /** @var UserInterface $user */
+        $user = $this->tokenStorage->getToken()?->getUser();
+
+        $fieldDescriptors = $this->fieldDescriptorFactory->getFieldDescriptors('media');
+        $fieldDescriptors['contactId'] = new DoctrineFieldDescriptor(
+            'uuid',
+            'contactId',
+            $this->productClass,
+            null,
+            [
+                $this->productClass => new DoctrineJoinDescriptor(
+                    $this->productClass,
+                    $this->productClass,
+                    $this->productClass . '.uuid = :contactId',
+                ),
+                self::MEDIA_ENTITY_KEY => new DoctrineJoinDescriptor(
+                    self::MEDIA_ENTITY_KEY,
+                    $this->productClass . '.medias',
+                    self::MEDIA_ENTITY_KEY . '.id = ' . $this->mediaClass . '.id',
+                    DoctrineJoinDescriptor::JOIN_METHOD_INNER,
+                ),
+            ],
+            FieldDescriptorInterface::VISIBILITY_NEVER,
+            FieldDescriptorInterface::SEARCHABILITY_NEVER,
+        );
+
+        $listBuilder = $this->mediaListBuilderFactory->getListBuilder(
+            $fieldDescriptors,
+            $user,
+            [],
+            !$request->query->get('sortBy'),
+            null,
+        );
+        $listBuilder->setParameter('contactId', $productUuid);
+        $listBuilder->where($fieldDescriptors['contactId'], $productUuid);
+
+        $listRepresentation = $this->mediaListRepresentationFactory->getListRepresentation(
+            $listBuilder,
+            $user->getLocale(),
+            self::MEDIA_ENTITY_KEY,
+            'sulu_product.get_product_medias',
+            $request->query->all(),
+        );
+
+        return new JsonResponse($listRepresentation->toArray());
+    }
+
+    public function deleteAction(Request $request, int $id): Response
+    {
+        $productUuid = (string) $request->query->get('contactId', '');
+
+        try {
+            $product = $this->productRepository->getOneBy(['uuid' => $productUuid]);
+        } catch (ProductNotFoundException $e) {
+            $exception = new EntityNotFoundException($e->getModel(), $productUuid, $e);
+
+            return new JsonResponse($exception->toArray(), 404);
+        }
+
+        $mediaIds = \array_values(\array_diff($product->getMediaIds(), [$id]));
+
+        if (\count($mediaIds) === \count($product->getMediaIds())) {
+            $exception = new EntityNotFoundException($this->mediaClass, $id);
+
+            return new JsonResponse($exception->toArray(), 404);
+        }
+
+        $this->messageBus->dispatch(
+            new Envelope(new ModifyProductMediasMessage($productUuid, $mediaIds), [new EnableFlushStamp()]),
+        );
+
+        return new Response('', 204);
+    }
+
+    public function getSecurityContext(): string
+    {
+        return ProductAdmin::SECURITY_CONTEXT;
+    }
+
+    public function getLocale(Request $request): string
+    {
+        return $request->query->getString('locale', $request->getLocale());
+    }
+}

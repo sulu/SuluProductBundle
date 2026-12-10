@@ -24,6 +24,7 @@ use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
 use Sulu\Bundle\AdminBundle\Admin\View\DropdownToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\FormViewBuilder;
 use Sulu\Bundle\AdminBundle\Admin\View\ListItemAction;
+use Sulu\Bundle\AdminBundle\Admin\View\ListViewBuilder;
 use Sulu\Bundle\AdminBundle\Admin\View\PreviewFormViewBuilder;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactory;
@@ -282,12 +283,12 @@ class ProductAdminTest extends TestCase
         $this->assertSame(['excludeVariants' => true], $listView->getOption('metadataRequestParameters'));
     }
 
-    public function testDocumentsEditViewIsAFormOfTheProductResource(): void
+    public function testDocumentsEditViewListsTheMediaOfTheProduct(): void
     {
         $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::EDIT)->willReturn(true);
         $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::ADD)->willReturn(false);
         $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::DELETE)->willReturn(false);
-        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(true);
         $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::LIVE)->willReturn(false);
         $this->securityChecker->hasPermission(ActivityAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
 
@@ -295,20 +296,32 @@ class ProductAdminTest extends TestCase
         $this->admin->configureViews($viewCollection);
 
         $view = $viewCollection->get(ProductAdmin::EDIT_TABS_VIEW . '.documents')->getView();
-        $this->assertSame(FormViewBuilder::TYPE, $view->getType());
-        $this->assertSame(ProductInterface::RESOURCE_KEY, $view->getOption('resourceKey'));
-        $this->assertSame(ProductInterface::FORM_KEY_DOCUMENTS, $view->getOption('formKey'));
+        $this->assertSame(ListViewBuilder::TYPE, $view->getType());
+        $this->assertSame('product_media', $view->getOption('resourceKey'));
+        $this->assertSame('media', $view->getOption('listKey'));
+        $this->assertSame(['id' => 'contactId'], $view->getOption('routerAttributesToListRequest'));
         $this->assertSame(ProductAdmin::EDIT_TABS_VIEW, $view->getParent());
+
+        /** @var ToolbarAction[] $toolbarActions */
+        $toolbarActions = $view->getOption('toolbarActions');
+        $this->assertSame(
+            ['sulu_contact.add_media', 'sulu_contact.delete_media'],
+            \array_map(static fn (ToolbarAction $action): string => $action->getType(), $toolbarActions),
+        );
+
+        /** @var ListItemAction[] $itemActions */
+        $itemActions = $view->getOption('itemActions');
+        $this->assertSame(['link'], \array_map(static fn (ListItemAction $action): string => $action->getType(), $itemActions));
     }
 
-    public function testVariantDocumentsEditViewIsAFormOfTheVariantResource(): void
+    public function testVariantDocumentsEditViewListsTheMediaOfTheVariant(): void
     {
         $viewCollection = $this->configureViewsWithVariantPermissions(add: false, delete: false, live: false);
 
         $view = $viewCollection->get(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.documents')->getView();
-        $this->assertSame(FormViewBuilder::TYPE, $view->getType());
-        $this->assertSame(ProductInterface::LIST_KEY_VARIANTS, $view->getOption('resourceKey'));
-        $this->assertSame(ProductInterface::FORM_KEY_DOCUMENTS, $view->getOption('formKey'));
+        $this->assertSame(ListViewBuilder::TYPE, $view->getType());
+        $this->assertSame('product_media', $view->getOption('resourceKey'));
+        $this->assertSame(['id' => 'contactId'], $view->getOption('routerAttributesToListRequest'));
         $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormRequest'));
         $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getParent());
     }

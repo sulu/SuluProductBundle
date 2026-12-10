@@ -112,6 +112,7 @@ class ProductDetailsNormalizerTest extends TestCase
         $product = $this->prophesize(ProductInterface::class);
         $product->getType()->willReturn(ProductInterface::TYPE_VARIANT);
         $product->getPosition()->willReturn(3);
+        $product->getMediaIds()->willReturn([4, 8]);
         $object->getResource()->willReturn($product->reveal());
 
         $result = $this->normalizer->enhance($object->reveal(), []);
@@ -120,6 +121,7 @@ class ProductDetailsNormalizerTest extends TestCase
         $this->assertSame([], $result['details']);
         $this->assertSame(ProductInterface::TYPE_VARIANT, $result['type']);
         $this->assertSame(3, $result['position']);
+        $this->assertSame([4, 8], $result['medias']);
     }
 
     public function testEnhanceEmitsDetailsBucketUnchanged(): void

@@ -39,11 +39,12 @@ The same field is added invisibly to every product template, because `RoutableDa
 content package reads the route property off the template metadata. A template declaring its own
 `url` property keeps it and only receives the configured type and params.
 
-## Product documents form
+## Product documents
 
-The `details/documents` field lives in its own `product_documents` form, shown as the Documents tab of a product and of a variant.
-A project that copies `product_details.xml` drops `details/documents` from the copy and, to customise the field,
-declares it in its own `product_documents.xml`. All `details/*` fields of both forms are stored in `details`.
+The documents of a product or variant are media linked in the `pr_product_medias` table and managed on its Documents tab,
+a list like the Documents tab of contacts and accounts. They apply to every locale and are not part of the draft and
+published content. `sulu_product_create`, `sulu_product_update` and `sulu_product_variant_update` still take them as
+`details.documents.ids`, and the website resolves them as `product.documents`.
 
 ## Main category
 

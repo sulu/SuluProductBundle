@@ -52,7 +52,7 @@ class ProductResolverTest extends ProductResolverTestCase
         );
 
         self::assertSame(
-            ['title', 'code', 'externalIdentifier', 'productFamily', 'status', 'position', 'mainCategory', 'attributes', 'associations', 'variants'],
+            ['title', 'code', 'externalIdentifier', 'productFamily', 'status', 'position', 'mainCategory', 'documents', 'attributes', 'associations', 'variants'],
             \array_keys($content),
         );
     }
@@ -155,7 +155,7 @@ class ProductResolverTest extends ProductResolverTestCase
         $content = $this->resolveContent($this->createContent(ProductInterface::TYPE_PRODUCT));
 
         self::assertSame(
-            ['title', 'url', 'code', 'externalIdentifier', 'productFamily', 'status', 'position', 'mainCategory', 'attributes', 'associations'],
+            ['title', 'url', 'code', 'externalIdentifier', 'productFamily', 'status', 'position', 'mainCategory', 'documents', 'attributes', 'associations'],
             \array_keys($content),
         );
     }

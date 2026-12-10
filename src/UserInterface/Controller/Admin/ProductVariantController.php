@@ -34,8 +34,10 @@ use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushS
 use Sulu\Product\Application\Attribute\AttributeValueConverterInterface;
 use Sulu\Product\Application\Message\ApplyWorkflowTransitionProductMessage;
 use Sulu\Product\Application\Message\CreateProductMessage;
+use Sulu\Product\Application\Message\ModifyProductMediasMessage;
 use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
+use Sulu\Product\Domain\Exception\ProductMediaNotFoundException;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
 use Sulu\Product\Domain\Model\ProductFamilyInterface;
@@ -67,6 +69,11 @@ use Webmozart\Assert\InvalidArgumentException;
 final class ProductVariantController implements SecuredControllerInterface
 {
     use HandleTrait;
+
+    /**
+     * The default of `{parentId}` in the routes of a single variant, for a request that knows only the variant.
+     */
+    private const NO_PARENT = '-';
 
     private const SAVE_ACTIONS = [
         'draft',
@@ -185,6 +192,11 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse($exception->toArray(), 404);
         }
 
+        // The resource tabs of the Documents tab load the variant without its parent, see `defaults` of the route.
+        if (self::NO_PARENT === $parentId) {
+            $parentId = $variant->getParent()?->getUuid() ?? $parentId;
+        }
+
         if ($parentId !== $variant->getParent()?->getUuid()) {
             $exception = new EntityNotFoundException(ProductInterface::class, $id);
 
@@ -278,6 +290,39 @@ final class ProductVariantController implements SecuredControllerInterface
 
         return $this->applySaveAction($request, $action, $id)
             ?? $this->renderVariant($request, $parentId, $id, $family);
+    }
+
+    /**
+     * Replaces the documents of the variant with `medias`, like the patch of a product. The admin sends no parent
+     * for it, so `parentId` is not checked.
+     */
+    public function patchAction(Request $request, string $parentId, string $id): Response
+    {
+        $mediaIds = $request->request->all()['medias'] ?? [];
+
+        if (!\is_array($mediaIds)) {
+            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
+        }
+
+        try {
+            $variant = $this->productRepository->getOneBy(['uuid' => $id]);
+        } catch (ProductNotFoundException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        }
+
+        if (!$variant->isType(ProductInterface::TYPE_VARIANT)) {
+            throw new NotFoundHttpException(\sprintf('"%s" is not a variant.', $id));
+        }
+
+        try {
+            $this->handle(new Envelope(new ModifyProductMediasMessage($id, $mediaIds), [new EnableFlushStamp()]));
+        } catch (ProductMediaNotFoundException $e) {
+            return new JsonResponse(['detail' => $e->getMessage()], 404);
+        } catch (InvalidArgumentException) {
+            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
+        }
+
+        return new JsonResponse(['id' => $id, 'medias' => $variant->getMediaIds()]);
     }
 
     public function deleteAction(Request $request, string $parentId, string $id): Response

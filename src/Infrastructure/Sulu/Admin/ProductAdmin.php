@@ -21,6 +21,7 @@ use Sulu\Bundle\AdminBundle\Admin\View\DropdownToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ListItemAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactoryInterface;
+use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderInterface;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Component\Localization\Manager\LocalizationManagerInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
@@ -206,16 +207,7 @@ class ProductAdmin extends Admin
 
         $this->addVariantViews($viewCollection, $locales, $addToolbarActions, $editToolbarActions);
 
-        $viewCollection->add(
-            $this->viewBuilderFactory->createFormViewBuilder(static::EDIT_TABS_VIEW . '.documents', '/documents')
-                ->setResourceKey(ProductInterface::RESOURCE_KEY)
-                ->setFormKey(ProductInterface::FORM_KEY_DOCUMENTS)
-                ->setTabTitle('sulu_product.documents_tab')
-                ->setTitleVisible(true)
-                ->setTabOrder(25)
-                ->addToolbarActions($editToolbarActions)
-                ->setParent(static::EDIT_TABS_VIEW),
-        );
+        $viewCollection->add($this->createDocumentsListView(static::EDIT_TABS_VIEW));
 
         // Associations form — edit mode only
         if ([] !== $this->associationTypeRegistry->getTypes()) {
@@ -245,6 +237,38 @@ class ProductAdmin extends Admin
                     ->setParent($insightsViewName),
             );
         }
+    }
+
+    /**
+     * The toolbar actions come from the contact bundle, which lists, adds and removes the media of a contact or account
+     * the same way. They read the product from the `contactId` list option.
+     */
+    private function createDocumentsListView(string $parentView): ViewBuilderInterface
+    {
+        $toolbarActions = [];
+        $itemActions = [];
+
+        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            $toolbarActions[] = new ToolbarAction('sulu_contact.add_media');
+            $toolbarActions[] = new ToolbarAction('sulu_contact.delete_media');
+        }
+
+        if ($this->securityChecker->hasPermission(static::SECURITY_CONTEXT, PermissionTypes::VIEW)) {
+            $itemActions[] = new ListItemAction('link', ['icon' => 'su-download', 'link_property' => 'url']);
+        }
+
+        return $this->viewBuilderFactory
+            ->createListViewBuilder($parentView . '.documents', '/documents')
+            ->setResourceKey('product_media')
+            ->setListKey('media')
+            ->setUserSettingsKey('product_media')
+            ->setTabTitle('sulu_product.documents_tab')
+            ->setTabOrder(25)
+            ->addListAdapters(['table'])
+            ->addRouterAttributesToListRequest(['id' => 'contactId'])
+            ->addToolbarActions($toolbarActions)
+            ->addItemActions($itemActions)
+            ->setParent($parentView);
     }
 
     /**
@@ -319,15 +343,9 @@ class ProductAdmin extends Admin
         );
 
         $viewCollection->add(
-            $this->viewBuilderFactory
-                ->createFormViewBuilder(static::VARIANT_EDIT_TABS_VIEW . '.documents', '/documents')
-                ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
-                ->setFormKey(ProductInterface::FORM_KEY_DOCUMENTS)
-                ->setTabTitle('sulu_product.documents_tab')
-                ->setTabOrder(25)
-                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
-                ->addToolbarActions($this->getVariantFormToolbarActions(true))
-                ->setParent(static::VARIANT_EDIT_TABS_VIEW),
+            $this->createDocumentsListView(static::VARIANT_EDIT_TABS_VIEW)
+                // the surrounding resource tabs read it to load the variant while this tab is open
+                ->setOption('routerAttributesToFormRequest', ['productId' => 'parentId']),
         );
 
         $this->addVariantInsightsViews($viewCollection);

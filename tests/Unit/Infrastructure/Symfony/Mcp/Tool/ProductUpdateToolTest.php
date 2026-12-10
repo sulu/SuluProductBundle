@@ -40,6 +40,7 @@ use Sulu\Product\Infrastructure\Symfony\Mcp\Tool\ProductUpdateTool;
 use Sulu\Product\Tests\Unit\Fixture\ArrayMetadataProvider;
 use Sulu\Product\Tests\Unit\Fixture\CompletenessCheckerFactory;
 use Sulu\Product\Tests\Unit\Fixture\CoreExtensionFormKeys;
+use Sulu\Product\Tests\Unit\Fixture\DocumentedProductFactory;
 use Sulu\Product\Tests\Unit\Fixture\FixedBlockIdGenerator;
 use Sulu\Product\Tests\Unit\Fixture\ProductContentMetadata;
 use Sulu\Product\Tests\Unit\Fixture\ProductUrlHelperFactory;
@@ -245,7 +246,7 @@ final class ProductUpdateToolTest extends TestCase
      */
     private function givenProduct(array $currentData): \Closure
     {
-        $product = new Product('uuid-1');
+        $product = DocumentedProductFactory::create('uuid-1');
 
         $this->productRepository->getOneBy(Argument::cetera())->willReturn($product);
         $this->contentManager->resolve(Argument::cetera())->willReturn(new ProductDimensionContent(new Product()));

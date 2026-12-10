@@ -31,10 +31,12 @@ use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushS
 use Sulu\Product\Application\Message\ApplyWorkflowTransitionProductMessage;
 use Sulu\Product\Application\Message\CopyLocaleProductMessage;
 use Sulu\Product\Application\Message\CreateProductMessage;
+use Sulu\Product\Application\Message\ModifyProductMediasMessage;
 use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
 use Sulu\Product\Application\Message\RemoveProductTranslationMessage;
 use Sulu\Product\Application\Message\RestoreProductVersionMessage;
+use Sulu\Product\Domain\Exception\ProductMediaNotFoundException;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
 use Sulu\Product\Domain\Model\ProductInterface;
@@ -220,6 +222,32 @@ final class ProductController implements SecuredControllerInterface
         $this->handleAction($request, $id);
 
         return $this->getAction($request, $id);
+    }
+
+    /**
+     * Replaces the documents of the product with `medias`, the list of media ids the
+     * `sulu_contact.add_media` toolbar action of the Documents tab sends.
+     */
+    public function patchAction(Request $request, string $id): Response
+    {
+        $mediaIds = $request->request->all()['medias'] ?? [];
+
+        if (!\is_array($mediaIds)) {
+            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
+        }
+
+        try {
+            /** @var ProductInterface $product */
+            $product = $this->handle(new Envelope(new ModifyProductMediasMessage($id, $mediaIds), [new EnableFlushStamp()]));
+        } catch (ProductNotFoundException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        } catch (ProductMediaNotFoundException $e) {
+            return new JsonResponse(['detail' => $e->getMessage()], 404);
+        } catch (InvalidArgumentException) {
+            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
+        }
+
+        return new JsonResponse(['id' => $id, 'medias' => $product->getMediaIds()]);
     }
 
     public function deleteAction(Request $request, string $id): Response

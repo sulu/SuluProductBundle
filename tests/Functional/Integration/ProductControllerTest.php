@@ -524,7 +524,6 @@ class ProductControllerTest extends SuluTestCase
                 'details' => [
                     'shortDescription' => '<p>Round trip</p>',
                     'image' => ['id' => 1],
-                    'documents' => ['ids' => [2, 3]],
                 ],
             ]) ?: null,
         );
@@ -542,7 +541,6 @@ class ProductControllerTest extends SuluTestCase
         $this->assertEquals([
             'shortDescription' => '<p>Round trip</p>',
             'image' => ['id' => 1],
-            'documents' => ['ids' => [2, 3]],
         ], $data['details']);
     }
 

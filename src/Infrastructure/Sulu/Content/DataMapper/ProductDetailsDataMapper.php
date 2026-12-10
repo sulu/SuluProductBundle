@@ -173,17 +173,10 @@ class ProductDetailsDataMapper implements DataMapperInterface
             return;
         }
 
-        $properties = $formMetadata->getFlatFieldMetadata();
-
-        $documentsMetadata = $this->formMetadataLoader->getMetadata(ProductInterface::FORM_KEY_DOCUMENTS, $locale, []);
-        if ($documentsMetadata instanceof FormMetadata) {
-            $properties += $documentsMetadata->getFlatFieldMetadata();
-        }
-
         $localizedDetails = [];
         $unlocalizedDetails = [];
 
-        foreach ($properties as $property) {
+        foreach ($formMetadata->getFlatFieldMetadata() as $property) {
             $parts = \explode('/', $property->getName(), 2);
             if ('details' !== $parts[0] || !isset($parts[1])) {
                 continue;

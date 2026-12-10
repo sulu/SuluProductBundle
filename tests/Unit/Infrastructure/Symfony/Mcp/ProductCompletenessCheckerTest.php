@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FieldMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\MetadataInterface;
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
@@ -41,7 +42,7 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $checker = CompletenessCheckerFactory::create($this->mediaProvider(), ['en', 'de']);
 
-        $recommendations = $checker->check($this->productWithLocales(['en']), ['title' => 'Shirt'], 'en');
+        $recommendations = $checker->check($this->productWithLocales(['en'], withDocuments: false), ['title' => 'Shirt'], 'en');
 
         $this->assertCount(10, $recommendations);
         $text = \implode("\n", $recommendations);
@@ -67,9 +68,9 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $checker = CompletenessCheckerFactory::create($this->mediaProvider(), ['en']);
         $data = $this->completeData();
-        $data['details'] = ['image' => ['id' => null], 'documents' => ['ids' => []]];
+        $data['details'] = ['image' => ['id' => null]];
 
-        $recommendations = $checker->check($this->productWithLocales(['en']), $data, 'en');
+        $recommendations = $checker->check($this->productWithLocales(['en'], withDocuments: false), $data, 'en');
 
         $this->assertCount(2, $recommendations);
     }
@@ -110,7 +111,7 @@ final class ProductCompletenessCheckerTest extends TestCase
     public function testAVariantGetsCodeUrlLocaleAndDetailsHintsButNoContentHints(): void
     {
         $checker = CompletenessCheckerFactory::create($this->mediaProvider(), ['en', 'de']);
-        $variant = $this->productWithLocales(['en']);
+        $variant = $this->productWithLocales(['en'], withDocuments: false);
         $variant->setType(ProductInterface::TYPE_VARIANT);
 
         $text = \implode("\n", $checker->check($variant, ['title' => 'Shirt red'], 'en'));
@@ -207,7 +208,7 @@ final class ProductCompletenessCheckerTest extends TestCase
             'excerptCategories' => [1],
             'excerptTags' => [2],
             'seo' => ['title' => 'Shirt', 'description' => 'A shirt'],
-            'details' => ['image' => ['id' => 3], 'documents' => ['ids' => [4]]],
+            'details' => ['image' => ['id' => 3]],
             'excerpt' => ['image' => ['id' => 5]],
         ];
     }
@@ -215,9 +216,15 @@ final class ProductCompletenessCheckerTest extends TestCase
     /**
      * @param list<string> $locales
      */
-    private function productWithLocales(array $locales): Product
+    private function productWithLocales(array $locales, bool $withDocuments = true): Product
     {
         $product = new Product('uuid-1');
+        if ($withDocuments) {
+            $media = $this->createStub(MediaInterface::class);
+            $media->method('getId')->willReturn(4);
+            $product->addMedia($media);
+        }
+
         foreach ($locales as $locale) {
             $content = new ProductDimensionContent($product);
             $content->setLocale($locale);
@@ -234,16 +241,12 @@ final class ProductCompletenessCheckerTest extends TestCase
         $details->addItem($this->field('details/image', 'single_media_selection'));
         $details->addItem($this->field('details/shortDescription', 'text_editor'));
 
-        $documents = new FormMetadata();
-        $documents->addItem($this->field('details/documents', 'media_selection'));
-
         $excerpt = new FormMetadata();
         $excerpt->addItem($this->field('excerpt/title', 'text_line'));
         $excerpt->addItem($this->field('excerpt/image', 'single_media_selection'));
 
         return new ArrayMetadataProvider([
             ProductInterface::FORM_KEY => $details,
-            ProductInterface::FORM_KEY_DOCUMENTS => $documents,
             'content_excerpt_metadata' => $excerpt,
         ]);
     }

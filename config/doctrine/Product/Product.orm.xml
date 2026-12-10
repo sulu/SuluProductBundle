@@ -34,5 +34,16 @@
 
         <one-to-many field="variants" target-entity="Sulu\Product\Domain\Model\ProductInterface" mapped-by="parent"/>
 
+        <many-to-many field="medias" target-entity="Sulu\Bundle\MediaBundle\Entity\MediaInterface">
+            <join-table name="pr_product_medias">
+                <join-columns>
+                    <join-column name="product_uuid" referenced-column-name="uuid" on-delete="CASCADE"/>
+                </join-columns>
+                <inverse-join-columns>
+                    <join-column name="media_id" referenced-column-name="id" on-delete="CASCADE"/>
+                </inverse-join-columns>
+            </join-table>
+        </many-to-many>
+
     </mapped-superclass>
 </doctrine-mapping>

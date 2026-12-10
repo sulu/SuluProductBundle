@@ -22,6 +22,24 @@ sulu_product.put_product:
     controller: sulu_product.admin_product_controller::putAction
     format: json
 
+sulu_product.patch_product:
+    path: /products/{id}.{_format}
+    methods: PATCH
+    controller: sulu_product.admin_product_controller::patchAction
+    format: json
+
+sulu_product.get_product_medias:
+    path: /product-medias.{_format}
+    methods: GET
+    controller: sulu_product.admin_product_media_controller::cgetAction
+    format: json
+
+sulu_product.delete_product_media:
+    path: /product-medias/{id}.{_format}
+    methods: DELETE
+    controller: sulu_product.admin_product_media_controller::deleteAction
+    format: json
+
 sulu_product.delete_product:
     path: /products/{id}.{_format}
     methods: DELETE
@@ -46,10 +64,22 @@ sulu_product.get_product_variants:
     controller: sulu_product.admin_product_variant_controller::cgetAction
     format: json
 
+# The default lets the admin build the URL of a variant without its parent, which the `medias` patch of the
+# Documents tab does. The patch route has the same path and takes the variant by its id alone.
 sulu_product.get_product_variant:
     path: /products/{parentId}/variants/{id}.{_format}
     methods: GET
     controller: sulu_product.admin_product_variant_controller::getAction
+    defaults:
+        parentId: '-'
+    format: json
+
+sulu_product.patch_product_variant:
+    path: /products/{parentId}/variants/{id}.{_format}
+    methods: PATCH
+    controller: sulu_product.admin_product_variant_controller::patchAction
+    defaults:
+        parentId: '-'
     format: json
 
 sulu_product.post_product_variant:
