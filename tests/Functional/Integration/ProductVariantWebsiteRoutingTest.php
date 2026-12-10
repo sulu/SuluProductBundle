@@ -15,7 +15,10 @@ namespace Sulu\Product\Tests\Functional\Integration;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use Sulu\Bundle\PreviewBundle\Preview\PreviewContext;
+use Sulu\Bundle\PreviewBundle\Preview\Provider\CachablePreviewDefaultsProviderInterface;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
+use Sulu\Content\Application\ContentResolver\ContentResolverInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
@@ -63,6 +66,28 @@ class ProductVariantWebsiteRoutingTest extends SuluTestCase
         self::assertSame('NC3FX EN', $crawler->filter('h1')->text());
         self::assertSame('NC3FX-W en', $crawler->filter('.current-variant')->text());
         self::assertSame(['de' => '/de/nc3fx-w', 'en' => '/en/nc3fx-w-en'], $this->getLanguageSwitcherUrls($crawler));
+    }
+
+    /** A product with variants owns no URL, so its preview shows its first variant. */
+    public function testThePreviewOfAProductWithVariantsShowsItsFirstVariant(): void
+    {
+        $admin = $this->createAdminClient();
+        $parentId = $this->createProduct($admin, ProductInterface::TYPE_PRODUCT_WITH_VARIANTS, ['de' => 'NC3FX']);
+        $this->createVariant($admin, $parentId, 'NC3FX-B', ['de' => '/nc3fx-b']);
+        $this->createVariant($admin, $parentId, 'NC3FX-W', ['de' => '/nc3fx-w']);
+
+        /** @var CachablePreviewDefaultsProviderInterface $previewProvider */
+        $previewProvider = self::getContainer()->get('sulu_product.product_preview_provider');
+        $object = $previewProvider->getDefaults(new PreviewContext($parentId, 'de'))['object'] ?? null;
+        self::assertInstanceOf(DimensionContentInterface::class, $object);
+
+        /** @var ContentResolverInterface $contentResolver */
+        $contentResolver = self::getContainer()->get('sulu_content.content_resolver');
+        $product = $contentResolver->resolve($object)['product'] ?? null;
+
+        self::assertIsArray($product);
+        self::assertIsArray($product['currentVariant'] ?? null);
+        self::assertSame('NC3FX-B de', $product['currentVariant']['title'] ?? null);
     }
 
     /** A variant published in fewer locales than its product links the others to the start page. */

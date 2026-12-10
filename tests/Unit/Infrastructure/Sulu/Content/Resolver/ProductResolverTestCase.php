@@ -19,6 +19,7 @@ use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadataLoaderInterface;
 use Sulu\Bundle\AdminBundle\Metadata\MetadataProviderInterface;
 use Sulu\Bundle\HttpCacheBundle\ReferenceStore\ReferenceStore;
 use Sulu\Bundle\HttpCacheBundle\ReferenceStore\ReferenceStoreInterface;
+use Sulu\Content\Application\ContentAggregator\ContentAggregatorInterface;
 use Sulu\Content\Application\ContentResolver\Value\ContentView;
 use Sulu\Content\Application\MetadataResolver\MetadataResolver;
 use Sulu\Content\Application\PropertyResolver\PropertyResolverProviderInterface;
@@ -64,7 +65,7 @@ abstract class ProductResolverTestCase extends TestCase
             $formMetadataProvider ?? $this->noAssociationFields(),
             $metadataResolver ?? $this->resolvingByDefault(),
             $productRepository ?? $this->noVariants(),
-            new CurrentVariantProvider($requestStack),
+            new CurrentVariantProvider($requestStack, $this->noVariants(), $this->createStub(ContentAggregatorInterface::class), $variantRouting),
             $referenceStore ?? new ReferenceStore(),
             $attributeValueConverter ?? ProductAttributeFragmentLoader::converter(),
             AttributeTypes::formatter(),

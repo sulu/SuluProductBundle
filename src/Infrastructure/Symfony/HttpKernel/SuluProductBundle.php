@@ -1505,6 +1505,9 @@ final class SuluProductBundle extends AbstractBundle
             ->class(CurrentVariantProvider::class)
             ->args([
                 new Reference('request_stack'),
+                new Reference('sulu_product.product_repository'),
+                new Reference('sulu_content.content_aggregator'),
+                $variantRouting,
             ]);
 
         $services->set('sulu_product.product_localizations_resolver')

@@ -88,7 +88,9 @@ class ProductResolverVariantsTest extends SuluTestCase
         $productData = $this->resolveProduct($this->aggregate($parent));
 
         self::assertArrayNotHasKey('url', $productData, 'a product with variants owns no route');
-        self::assertArrayNotHasKey('currentVariant', $productData);
+        $currentVariant = $productData['currentVariant'] ?? null;
+        self::assertIsArray($currentVariant, 'without a variant URL, the first variant is shown');
+        self::assertSame('NL4FX-4 Variant', $currentVariant['title'] ?? null);
 
         $variants = $productData['variants'] ?? null;
         self::assertIsArray($variants);
