@@ -59,4 +59,9 @@ final class VariantRequestWorkflowResolver implements RequestWorkflowResolverInt
     {
         return $this->inner->resolveTemplateKeysWithWorkflow($resourceKey, $templateType);
     }
+
+    public function hasDefaultTemplateWorkflow(string $resourceKey, string $templateType): bool
+    {
+        return $this->inner->hasDefaultTemplateWorkflow($resourceKey, $templateType);
+    }
 }

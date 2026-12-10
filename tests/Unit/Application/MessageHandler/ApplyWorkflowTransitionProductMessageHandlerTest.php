@@ -33,6 +33,7 @@ use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
 {
@@ -55,7 +56,12 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->contentWorkflow = $this->prophesize(ContentWorkflowInterface::class);
         $this->domainEventCollector = $this->prophesize(DomainEventCollectorInterface::class);
 
-        $this->handler = new ApplyWorkflowTransitionProductMessageHandler(
+        $this->handler = $this->createHandler(null);
+    }
+
+    private function createHandler(?WorkflowTransitionRequestCreator $workflowTransitionRequestCreator): ApplyWorkflowTransitionProductMessageHandler
+    {
+        return new ApplyWorkflowTransitionProductMessageHandler(
             $this->productRepository->reveal(),
             $this->contentWorkflow->reveal(),
             $this->domainEventCollector->reveal(),
@@ -63,7 +69,10 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
                 $this->productRepository->reveal(),
                 $this->contentWorkflow->reveal(),
                 $this->domainEventCollector->reveal(),
+                $this->prophesize(EventDispatcherInterface::class)->reveal(),
             ),
+            null,
+            $workflowTransitionRequestCreator,
         );
     }
 
@@ -85,7 +94,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->contentWorkflow->apply(
             $product,
             ['locale' => 'en'],
-            'publish'
+            'publish',
         )
             ->shouldBeCalledOnce()
             ->willReturn($dimensionContent);
@@ -219,17 +228,7 @@ class ApplyWorkflowTransitionProductMessageHandlerTest extends TestCase
         $this->contentWorkflow->apply(Argument::cetera())->shouldNotBeCalled();
         $this->domainEventCollector->collect(Argument::cetera())->shouldNotBeCalled();
 
-        $handler = new ApplyWorkflowTransitionProductMessageHandler(
-            $this->productRepository->reveal(),
-            $this->contentWorkflow->reveal(),
-            $this->domainEventCollector->reveal(),
-            new ProductVariantUnpublisher(
-                $this->productRepository->reveal(),
-                $this->contentWorkflow->reveal(),
-                $this->domainEventCollector->reveal(),
-            ),
-            $creator->reveal(),
-        );
+        $handler = $this->createHandler($creator->reveal());
 
         $this->assertSame($product, $handler(new ApplyWorkflowTransitionProductMessage(['uuid' => 'prod-uuid'], 'en', $transition)));
     }

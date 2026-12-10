@@ -660,6 +660,8 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_product.product_repository'),
                 new Reference('sulu_content.content_workflow'),
                 new Reference('sulu_activity.domain_event_collector'),
+                new Reference('event_dispatcher'),
+                new Reference('sulu_content.active_workflow_transition_request_provider', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]);
 
         $services->set('sulu_product.apply_workflow_transition_product_handler')
@@ -669,6 +671,7 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_content.content_workflow'),
                 new Reference('sulu_activity.domain_event_collector'),
                 new Reference('sulu_product.product_variant_unpublisher'),
+                new Reference('sulu_content.active_workflow_transition_request_provider', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 new Reference('sulu_content.workflow_transition_request_creator', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ])
             ->tag('messenger.message_handler');
@@ -778,6 +781,7 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_activity.activity_list_view_builder_factory'),
                 new Reference('sulu_product.association_type_registry'),
                 new Reference('sulu_content.content_view_builder_factory'),
+                new Reference('sulu_content.request_workflow_resolver'),
             ])
             ->tag('sulu.context', ['context' => 'admin'])
             ->tag('sulu.admin');

@@ -17,11 +17,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Sulu\Bundle\ContactBundle\Entity\Contact;
-use Sulu\Bundle\SecurityBundle\Entity\Permission;
-use Sulu\Bundle\SecurityBundle\Entity\Role;
-use Sulu\Bundle\SecurityBundle\Entity\User;
-use Sulu\Bundle\SecurityBundle\Entity\UserRole;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 use Sulu\Bundle\TrashBundle\Domain\Repository\TrashItemRepositoryInterface;
@@ -39,14 +34,14 @@ use Sulu\Product\Domain\Repository\AttributeGroupRepositoryInterface;
 use Sulu\Product\Domain\Repository\AttributeRepositoryInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Infrastructure\Sulu\Admin\AttributeFieldFactory;
-use Sulu\Product\Infrastructure\Sulu\Admin\ProductAdmin;
+use Sulu\Product\Tests\Functional\CreatesProductUserTrait;
 use Sulu\Product\UserInterface\Controller\Admin\ProductVariantController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 #[CoversClass(ProductVariantController::class)]
 class ProductVariantControllerTest extends SuluTestCase
 {
+    use CreatesProductUserTrait;
     protected KernelBrowser $client;
 
     protected function setUp(): void
@@ -1268,7 +1263,7 @@ class ProductVariantControllerTest extends SuluTestCase
 
         $this->saveVariant('PUT', $parentId, $variantId, 'unpublish', 'Variant XL');
         $this->assertHttpStatusCode(400, $this->client->getResponse());
-        $this->assertSame('Unsupported action "unpublish", expected one of "draft", "publish".', $this->getResponseData()['detail']);
+        $this->assertSame('Unsupported action "unpublish", expected one of "draft", "publish", "request_for_review", "request_for_review_draft".', $this->getResponseData()['detail']);
 
         $this->saveVariant('POST', $parentId, null, 'bogus', 'Variant M');
         $this->assertHttpStatusCode(400, $this->client->getResponse());
@@ -1405,48 +1400,6 @@ class ProductVariantControllerTest extends SuluTestCase
             'PHP_AUTH_USER' => 'variant_editor',
             'PHP_AUTH_PW' => 'test',
         ]);
-    }
-
-    private function createUserWithPermissions(string $username, int $permissions): void
-    {
-        $entityManager = self::getEntityManager();
-
-        $role = new Role();
-        $role->setName('Limited Role');
-        $role->setSystem('Sulu');
-        $entityManager->persist($role);
-
-        $permission = new Permission();
-        $permission->setRole($role);
-        $permission->setPermissions($permissions);
-        $permission->setContext(ProductAdmin::SECURITY_CONTEXT);
-        $entityManager->persist($permission);
-
-        $contact = new Contact();
-        $contact->setFirstName('Limited');
-        $contact->setLastName('User');
-        $entityManager->persist($contact);
-
-        $user = new User();
-        $user->setUsername($username);
-        $user->setSalt('');
-        $user->setLocale('en');
-        $user->setEmail($username . '@test.com');
-        $user->setContact($contact);
-        /** @var PasswordHasherFactoryInterface $passwordHasherFactory */
-        $passwordHasherFactory = self::getContainer()->get('security.password_hasher_factory');
-        $user->setPassword($passwordHasherFactory->getPasswordHasher($user)->hash('test'));
-        $entityManager->persist($user);
-
-        $userRole = new UserRole();
-        $userRole->setRole($role);
-        $userRole->setUser($user);
-        $userRole->setLocale((string) \json_encode(['en']));
-        $user->addUserRole($userRole);
-        $entityManager->persist($userRole);
-
-        $entityManager->flush();
-        $entityManager->clear();
     }
 
     private function publishProduct(string $productId): void
