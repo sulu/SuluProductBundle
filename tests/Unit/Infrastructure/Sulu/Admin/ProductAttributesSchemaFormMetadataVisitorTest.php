@@ -378,7 +378,7 @@ class ProductAttributesSchemaFormMetadataVisitorTest extends TestCase
     {
         $this->productFamilyRepository->findBy([], self::FAMILY_SELECT)->willReturn([
             $this->family('family-1', [
-                $this->familyAttribute('0198c3e2-0000-7000-8000-000000000007', ProductFamilyAttributeModeEnum::SHARED, false, [], AttributeInterface::TYPE_TEXT),
+                $this->familyAttribute('0198c3e2-0000-7000-8000-000000000007', ProductFamilyAttributeModeEnum::SHARED, false, [], AttributeInterface::TYPE_TEXT_SINGLE_LINE),
                 $this->familyAttribute('0198c3e2-0000-7000-8000-000000000010'),
             ]),
         ]);

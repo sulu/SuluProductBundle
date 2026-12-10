@@ -103,17 +103,17 @@ class GetProductDetailsTest extends TestCase
 
         $current = new Attribute($groupA);
         $current->setKey('current');
-        $current->setType(AttributeInterface::TYPE_TEXT);
+        $current->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $current->addTranslation(new AttributeTranslation($current, 'en', 'Current'));
 
         $weight = new Attribute($groupB);
         $weight->setKey('weight');
-        $weight->setType(AttributeInterface::TYPE_TEXT);
+        $weight->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $weight->addTranslation(new AttributeTranslation($weight, 'en', 'Weight'));
 
         $voltage = new Attribute($groupA);
         $voltage->setKey('voltage');
-        $voltage->setType(AttributeInterface::TYPE_TEXT);
+        $voltage->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $voltage->addTranslation(new AttributeTranslation($voltage, 'en', 'Voltage'));
 
         $unlocalized->addAttribute($this->value($unlocalized, $current, '16A'));
@@ -150,7 +150,7 @@ class GetProductDetailsTest extends TestCase
 
         $empty = new Attribute($group);
         $empty->setKey('empty');
-        $empty->setType(AttributeInterface::TYPE_TEXT);
+        $empty->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
         $unlocalized->addAttribute($this->value($unlocalized, $empty, null));
 
@@ -204,7 +204,7 @@ class GetProductDetailsTest extends TestCase
 
         $attribute = new Attribute($group);
         $attribute->setKey('material');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
         $unlocalized->addAttribute($this->value($unlocalized, $attribute, 'Brass'));
 
@@ -246,12 +246,12 @@ class GetProductDetailsTest extends TestCase
 
         $housing = new Attribute($group);
         $housing->setKey('housing');
-        $housing->setType(AttributeInterface::TYPE_TEXT);
+        $housing->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $housing->addTranslation(new AttributeTranslation($housing, 'en', 'Housing'));
 
         $colour = new Attribute($group);
         $colour->setKey('colour');
-        $colour->setType(AttributeInterface::TYPE_TEXT);
+        $colour->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $colour->addTranslation(new AttributeTranslation($colour, 'en', 'Colour'));
 
         $parentUnlocalized->addAttribute($this->value($parentUnlocalized, $housing, 'Zinc'));

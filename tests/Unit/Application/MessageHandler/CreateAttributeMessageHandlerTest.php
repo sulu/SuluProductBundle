@@ -78,14 +78,14 @@ class CreateAttributeMessageHandlerTest extends TestCase
             'locale' => 'en',
             'key' => 'color',
             'name' => 'Color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'description' => 'Color of the product',
             'group' => 'group-uuid-1',
         ]));
 
         $this->assertSame($attribute, $result);
         $this->assertSame('color', $attribute->getKey());
-        $this->assertSame('text', $attribute->getType());
+        $this->assertSame('text_single_line', $attribute->getType());
 
         $translation = $attribute->getTranslation('en');
         $this->assertNotNull($translation);
@@ -107,7 +107,7 @@ class CreateAttributeMessageHandlerTest extends TestCase
             'locale' => 'en',
             'key' => 'size',
             'name' => 'Size',
-            'type' => 'options',
+            'type' => 'option_single',
             'description' => null,
             'group' => 'group-uuid-1',
             'options' => [
@@ -171,7 +171,7 @@ class CreateAttributeMessageHandlerTest extends TestCase
             'locale' => 'en',
             'key' => 'color',
             'name' => 'Color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'description' => null,
             'group' => 'group-uuid-1',
         ]));
@@ -193,7 +193,7 @@ class CreateAttributeMessageHandlerTest extends TestCase
             'locale' => 'en',
             'key' => 'color',
             'name' => 'Color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'group' => 'group-uuid-1',
             'position' => 5,
         ]));
@@ -215,7 +215,7 @@ class CreateAttributeMessageHandlerTest extends TestCase
             'locale' => 'en',
             'key' => 'color',
             'name' => 'Color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'group' => 'group-uuid-1',
         ]));
 
@@ -237,7 +237,7 @@ class CreateAttributeMessageHandlerTest extends TestCase
             'locale' => 'en',
             'key' => 'color',
             'name' => 'Color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'group' => 'group-uuid-1',
         ]));
 
@@ -261,7 +261,7 @@ class CreateAttributeMessageHandlerTest extends TestCase
             'locale' => 'en',
             'key' => 'color',
             'name' => 'Color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'group' => 'group-uuid-1',
             'position' => 2,
         ]));

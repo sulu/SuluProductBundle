@@ -107,7 +107,7 @@ class AttributeRepositoryTest extends SuluTestCase
     {
         $attribute = $this->repository->createNew($this->createGroup());
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
         $this->repository->add($attribute);
         $this->entityManager->flush();
@@ -121,7 +121,7 @@ class AttributeRepositoryTest extends SuluTestCase
         $this->assertInstanceOf(AttributeInterface::class, $loaded);
         $this->assertSame($uuid, $loaded->getUuid());
         $this->assertSame('color', $loaded->getKey());
-        $this->assertSame(AttributeInterface::TYPE_TEXT, $loaded->getType());
+        $this->assertSame(AttributeInterface::TYPE_TEXT_SINGLE_LINE, $loaded->getType());
     }
 
     public function testFindOneByKeyReturnsAttribute(): void
@@ -170,7 +170,7 @@ class AttributeRepositoryTest extends SuluTestCase
 
         $loaded = $this->repository->findOneBy([
             'key' => 'length',
-            'type' => AttributeInterface::TYPE_TEXT,
+            'type' => AttributeInterface::TYPE_TEXT_SINGLE_LINE,
         ]);
 
         $this->assertInstanceOf(AttributeInterface::class, $loaded);
@@ -182,7 +182,7 @@ class AttributeRepositoryTest extends SuluTestCase
     {
         $attribute = $this->repository->createNew($this->createGroup());
         $attribute->setKey('material');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
         $this->repository->add($attribute);
         $this->entityManager->flush();
@@ -218,7 +218,7 @@ class AttributeRepositoryTest extends SuluTestCase
     {
         $attribute = $this->repository->createNew($this->createGroup());
         $attribute->setKey('material');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
         $translation = new AttributeTranslation($attribute, 'en', 'Material');
         $translation->setDescription('What it is made of');
@@ -276,7 +276,7 @@ class AttributeRepositoryTest extends SuluTestCase
     {
         $attribute = $this->repository->createNew($this->createGroup());
         $attribute->setKey('to-remove');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
         $this->repository->add($attribute);
         $this->entityManager->flush();
@@ -425,12 +425,12 @@ class AttributeRepositoryTest extends SuluTestCase
 
         $a = $this->repository->createNew($group);
         $a->setKey('findby-a');
-        $a->setType(AttributeInterface::TYPE_TEXT);
+        $a->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->repository->add($a);
 
         $b = $this->repository->createNew($group);
         $b->setKey('findby-b');
-        $b->setType(AttributeInterface::TYPE_TEXT);
+        $b->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->repository->add($b);
 
         $this->entityManager->flush();
@@ -449,12 +449,12 @@ class AttributeRepositoryTest extends SuluTestCase
 
         $a = $this->repository->createNew($group);
         $a->setKey('findby-key-match');
-        $a->setType(AttributeInterface::TYPE_TEXT);
+        $a->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->repository->add($a);
 
         $b = $this->repository->createNew($group);
         $b->setKey('findby-key-other');
-        $b->setType(AttributeInterface::TYPE_TEXT);
+        $b->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->repository->add($b);
 
         $this->entityManager->flush();
@@ -509,7 +509,7 @@ class AttributeRepositoryTest extends SuluTestCase
             foreach (['colour', 'size'] as $key) {
                 $attribute = $this->repository->createNew($group);
                 $attribute->setKey($groupName . '-' . $key);
-                $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+                $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
                 $attribute->addTranslation(new AttributeTranslation($attribute, 'en', $key));
                 $option = new AttributeOption($attribute, 'a');
                 $option->addTranslation(new AttributeOptionTranslation($option, 'en', 'A'));

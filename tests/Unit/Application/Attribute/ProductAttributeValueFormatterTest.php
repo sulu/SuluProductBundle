@@ -46,7 +46,7 @@ class ProductAttributeValueFormatterTest extends TestCase
         self::assertSame('16 mm', $formatter->format($number, 16.0, 'en'));
         self::assertTrue($formatter->format($this->attribute(AttributeInterface::TYPE_BOOLEAN), 'true', 'en'));
         self::assertSame('01.05.2024', $formatter->format($this->attribute(AttributeInterface::TYPE_DATE), '2024-05-01', 'de'));
-        self::assertSame('≥ 5', $formatter->format($this->attribute(AttributeInterface::TYPE_RANGE), ['from' => 5.0], 'en'));
+        self::assertSame('≥ 5', $formatter->format($this->attribute(AttributeInterface::TYPE_NUMBER_RANGE), ['from' => 5.0], 'en'));
     }
 
     public function testATypeThatDoesNotFormatIsShownAsPlainText(): void

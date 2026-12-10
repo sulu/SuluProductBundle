@@ -54,7 +54,7 @@ class ProductFamilyTrashItemHandlerTest extends SuluTestCase
 
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $attributeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
         $familyId = $this->postForId('/admin/api/product-families.json?locale=en', [
             'key' => 'apparel',
@@ -119,7 +119,7 @@ class ProductFamilyTrashItemHandlerTest extends SuluTestCase
     {
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $attributeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
         $familyId = $this->postForId('/admin/api/product-families.json?locale=en', [
             'key' => 'apparel',

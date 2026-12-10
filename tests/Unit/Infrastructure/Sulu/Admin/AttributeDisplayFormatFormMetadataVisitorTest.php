@@ -22,7 +22,7 @@ use Sulu\Product\Application\AttributeType\AttributeTypeInterface;
 use Sulu\Product\Application\AttributeType\BooleanAttributeType;
 use Sulu\Product\Application\AttributeType\DateAttributeType;
 use Sulu\Product\Application\AttributeType\FormattableAttributeTypeInterface;
-use Sulu\Product\Application\AttributeType\OptionsAttributeType;
+use Sulu\Product\Application\AttributeType\OptionSingleAttributeType;
 use Sulu\Product\Domain\Model\AttributeInterface;
 use Sulu\Product\Infrastructure\Sulu\Admin\AttributeDisplayFormatFormMetadataVisitor;
 use Sulu\Product\Tests\Unit\Fixture\LocaleKeyTranslator;
@@ -70,7 +70,7 @@ class AttributeDisplayFormatFormMetadataVisitorTest extends TestCase
 
         $visitor = new AttributeDisplayFormatFormMetadataVisitor([
             AttributeTypes::number(),
-            new OptionsAttributeType(),
+            new OptionSingleAttributeType(),
             new DateAttributeType(),
             new BooleanAttributeType(new LocaleKeyTranslator()),
             $this->projectType(),
@@ -87,7 +87,7 @@ class AttributeDisplayFormatFormMetadataVisitorTest extends TestCase
     {
         $form = $this->form();
 
-        (new AttributeDisplayFormatFormMetadataVisitor([new OptionsAttributeType()]))->visitFormMetadata($form, 'en');
+        (new AttributeDisplayFormatFormMetadataVisitor([new OptionSingleAttributeType()]))->visitFormMetadata($form, 'en');
 
         self::assertSame('false', $form->getItems()['config/displayFormat']->getVisibleCondition());
     }

@@ -142,7 +142,7 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                         $display = $this->formatNumber($valueRow['number'], $attribute['unit']);
                     }
                     break;
-                case AttributeInterface::TYPE_RANGE:
+                case AttributeInterface::TYPE_NUMBER_RANGE:
                     $display = $this->formatRange($rows['from']['number'] ?? null, $rows['to']['number'] ?? null, $attribute['unit']);
                     break;
                 case AttributeInterface::TYPE_DATE:
@@ -153,7 +153,7 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                         $display = (new \DateTimeImmutable('@' . (int) $valueRow['number']))->format(AttributeValueConverter::DATE_FORMAT);
                     }
                     break;
-                case AttributeInterface::TYPE_OPTIONS:
+                case AttributeInterface::TYPE_OPTION_SINGLE:
                     if (null !== $valueRow['optionKey']) {
                         if ($filterable) {
                             $textValues[] = self::textValue($key, $valueRow['optionKey']);
@@ -161,7 +161,7 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                         $display = $this->translate($attribute['options'][$valueRow['optionKey']] ?? [], $locale, $attribute['defaultLocale']) ?? $valueRow['optionKey'];
                     }
                     break;
-                case AttributeInterface::TYPE_MULTI_OPTIONS:
+                case AttributeInterface::TYPE_OPTION_MULTI:
                     $names = [];
                     foreach ($rows as $optionRow) {
                         if (null === $optionRow['optionKey']) {
@@ -175,8 +175,8 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                     }
                     $display = [] !== $names ? \implode(', ', $names) : null;
                     break;
-                case AttributeInterface::TYPE_TEXT:
-                case AttributeInterface::TYPE_TEXT_AREA:
+                case AttributeInterface::TYPE_TEXT_SINGLE_LINE:
+                case AttributeInterface::TYPE_TEXT_MULTI_LINE:
                     $display = $valueRow['text'];
                     break;
                 case AttributeInterface::TYPE_BOOLEAN:

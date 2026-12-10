@@ -70,8 +70,8 @@ class AttributeTest extends TestCase
     public function testSetTypeIsFluentAndStores(): void
     {
         $attribute = new Attribute(new AttributeGroup());
-        $this->assertSame($attribute, $attribute->setType(AttributeInterface::TYPE_TEXT));
-        $this->assertSame(AttributeInterface::TYPE_TEXT, $attribute->getType());
+        $this->assertSame($attribute, $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE));
+        $this->assertSame(AttributeInterface::TYPE_TEXT_SINGLE_LINE, $attribute->getType());
     }
 
     public function testConfigDefaultsToEmptyArray(): void

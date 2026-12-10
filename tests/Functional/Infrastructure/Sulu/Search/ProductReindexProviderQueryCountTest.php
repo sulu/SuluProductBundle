@@ -116,8 +116,8 @@ class ProductReindexProviderQueryCountTest extends SuluTestCase
     {
         $this->attributeIds = [
             'weight' => $this->createAttribute('weight', 'Weight', AttributeInterface::TYPE_NUMBER, false),
-            'colour' => $this->createAttribute('colour', 'Colour', AttributeInterface::TYPE_OPTIONS, false, ['red' => 'Red']),
-            'note' => $this->createAttribute('note', 'Note', AttributeInterface::TYPE_TEXT, true),
+            'colour' => $this->createAttribute('colour', 'Colour', AttributeInterface::TYPE_OPTION_SINGLE, false, ['red' => 'Red']),
+            'note' => $this->createAttribute('note', 'Note', AttributeInterface::TYPE_TEXT_SINGLE_LINE, true),
         ];
 
         $attributes = [];

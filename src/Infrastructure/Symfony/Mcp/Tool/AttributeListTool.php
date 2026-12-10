@@ -42,7 +42,7 @@ final class AttributeListTool
     #[McpTool(
         name: 'sulu_attribute_list',
         title: 'List Product Attributes',
-        description: 'List product attributes, paginated. Each entry names its attribute group. The "id" of each attribute is its UUID and the key to use in the "attributes" map of sulu_product_create, sulu_product_update and the variant tools, e.g. {"<id>": "red"}. "type" tells you what a value looks like: "text" a string, "text_area" a string that may contain line breaks, "number" a number, "date" an ISO-8601 date, "options" one of the listed option keys, "multi_options" a list of the listed option keys, "boolean" true or false, "range" an object {"from": 1, "to": 5} where either bound may be omitted. Which attributes actually apply to a given product, and which are required or variant axes, depends on its family. See sulu_product_family_list.',
+        description: 'List product attributes, paginated. Each entry names its attribute group. The "id" of each attribute is its UUID and the key to use in the "attributes" map of sulu_product_create, sulu_product_update and the variant tools, e.g. {"<id>": "red"}. "type" tells you what a value looks like: "text_single_line" a string, "text_multi_line" a string that may contain line breaks, "number" a number, "date" an ISO-8601 date, "option_single" one of the listed option keys, "option_multi" a list of the listed option keys, "boolean" true or false, "number_range" an object {"from": 1, "to": 5} where either bound may be omitted. Which attributes actually apply to a given product, and which are required or variant axes, depends on its family. See sulu_product_family_list.',
         annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false),
     )]
     #[RequiresPermission(requirements: [
@@ -117,7 +117,7 @@ final class AttributeListTool
             'position' => $attribute->getPosition(),
         ];
 
-        if (\in_array($attribute->getType(), [AttributeInterface::TYPE_OPTIONS, AttributeInterface::TYPE_MULTI_OPTIONS], true)) {
+        if (\in_array($attribute->getType(), [AttributeInterface::TYPE_OPTION_SINGLE, AttributeInterface::TYPE_OPTION_MULTI], true)) {
             $options = [];
             foreach ($attribute->getOptions() as $option) {
                 $options[] = [

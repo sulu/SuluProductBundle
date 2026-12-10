@@ -625,10 +625,10 @@ class ProductDetailPageDataTest extends SuluTestCase
         $groupRepository->add($technical);
 
         $definitions = [
-            ['colour', $appearance, AttributeInterface::TYPE_OPTIONS, false, ['Colour', 'Farbe'], ['red' => ['Red', 'Rot'], 'blue' => ['Blue', 'Blau'], 'green' => ['Green', 'Grün']]],
-            ['finish', $appearance, AttributeInterface::TYPE_OPTIONS, false, ['Finish', 'Oberfläche'], ['matte' => ['Matte', 'Matt'], 'glossy' => ['Glossy', 'Glänzend']]],
+            ['colour', $appearance, AttributeInterface::TYPE_OPTION_SINGLE, false, ['Colour', 'Farbe'], ['red' => ['Red', 'Rot'], 'blue' => ['Blue', 'Blau'], 'green' => ['Green', 'Grün']]],
+            ['finish', $appearance, AttributeInterface::TYPE_OPTION_SINGLE, false, ['Finish', 'Oberfläche'], ['matte' => ['Matte', 'Matt'], 'glossy' => ['Glossy', 'Glänzend']]],
             ['weight', $technical, AttributeInterface::TYPE_NUMBER, false, ['Weight', 'Gewicht'], []],
-            ['note', $technical, AttributeInterface::TYPE_TEXT, true, ['Note', 'Notiz'], []],
+            ['note', $technical, AttributeInterface::TYPE_TEXT_SINGLE_LINE, true, ['Note', 'Notiz'], []],
             ['waterproof', $technical, AttributeInterface::TYPE_BOOLEAN, false, ['Waterproof', 'Wasserdicht'], []],
         ];
 

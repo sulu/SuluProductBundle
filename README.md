@@ -1,5 +1,17 @@
 # Sulu Product Bundle
 
+## Database migrations
+
+The bundle ships Doctrine migrations for data it changes itself, under the namespace
+`Sulu\Product\Migrations`. They are registered when `doctrine/doctrine-migrations-bundle` is
+enabled. After an update, run `bin/console doctrine:migrations:migrate` and clear the cache.
+
+`Version20261209120000` renames the stored attribute types `text`, `text_area`, `options`,
+`multi_options` and `range` to `text_single_line`, `text_multi_line`, `option_single`,
+`option_multi` and `number_range`, in attributes and in trashed attributes. Until it has run, an
+attribute with an old type has no form and no value. The search index does not store the type, so
+no reindex is needed.
+
 ## Product route
 
 The route field of a product lives in the `product_details` form and in the `product_variant`
@@ -168,9 +180,9 @@ variant's value wins on the same attribute:
 {% set groups = attributes|sulu_product_attribute_groups %}
 ```
 
-## Range attributes
+## Number range attributes
 
-An attribute of type "range" holds `from` and `to`, for example an operating temperature of -20 to
+An attribute of type "number_range" holds `from` and `to`, for example an operating temperature of -20 to
 60 °C. Either bound may be empty, and the unit, `min`, `max` and `step` apply to both. In the
 website, `product.attributes.<key>.value` is `{from: …, to: …}`, an empty bound `null`, rendered as
 "from – to", or "≥ from" / "≤ to" when open on one side. A display format may place the bounds with
@@ -181,9 +193,9 @@ responsibility); `%value%` and `%unit%` work as for numbers.
 
 An attribute type is its key and a form fragment `config/forms/AttributeType/product_attribute_<key>.xml`
 whose fields are the values of the attribute. One field named `value` gives a plain value
-(`{"<uuid>": 12.5}`), several fields give an object keyed by their names (a range has `from` and
-`to`). Every field is stored in a row of its own. A `select` field (a multi select) must be the only
-field of its fragment and is stored in one row per selected option.
+(`{"<uuid>": 12.5}`), several fields give an object keyed by their names (a number range has `from` and `to`).
+Every field is stored in a row of its own. A `select` field (a multi select) must be the only field
+of its fragment and is stored in one row per selected option.
 
 A field's type decides how it is stored: `number`, `date` (a timestamp, the admin API has `Y-m-d`),
 `text_line`, `text_area` (both a text, the area keeps line breaks), `single_select` (a boolean
@@ -192,7 +204,9 @@ own is read and written by a converter extending `AttributeValueConverter` (over
 `normalizeField` and `denormalizeField`), registered as the service
 `sulu_product.attribute_value_converter`; code depends on `AttributeValueConverterInterface`.
 Register a type class implementing `AttributeTypeInterface` (key, and the options each field of the
-fragment needs) as a service; it is tagged automatically. The search index and the filters only know
+fragment needs) as a service; it is tagged automatically. The type select lists the types by the
+`sulu_product.attribute_type` tag's `priority`, highest first: the built-in ones run from 80 (`text_single_line`)
+to 10 (date), so a type without a priority comes last. The search index and the filters only know
 the built-in types.
 
 The website shows the value of such a type as plain text, several fields joined by commas. A type
@@ -270,7 +284,7 @@ Switching the option on or off adds or removes the whole `product` field, so the
 | field | use |
 |---|---|
 | `productFamilyKey` | the key of the product family, empty only for a product without a family; filterable and facet |
-| `attributes_text_values` | one `<attributeKey>:<optionKey>` entry per value of a filterable options attribute, `<attributeKey>:true` or `<attributeKey>:false` for a filterable boolean attribute, filterable and facet |
+| `attributes_text_values` | one `<attributeKey>:<optionKey>` entry per value of a filterable option attribute, `<attributeKey>:true` or `<attributeKey>:false` for a filterable boolean attribute, filterable and facet |
 | `attributes_numeric_values.<attributeKey>` | the values of a filterable number or date attribute, filterable and facet |
 
 Only attributes with Filterable on get a filter field. An attribute key is reduced to letters, digits

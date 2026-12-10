@@ -18,11 +18,11 @@ use Sulu\Product\Application\Attribute\ProductAttributeValueFormatter;
 use Sulu\Product\Application\AttributeType\AttributeTypeRegistry;
 use Sulu\Product\Application\AttributeType\BooleanAttributeType;
 use Sulu\Product\Application\AttributeType\DateAttributeType;
-use Sulu\Product\Application\AttributeType\MultiOptionsAttributeType;
 use Sulu\Product\Application\AttributeType\NumberAttributeType;
-use Sulu\Product\Application\AttributeType\OptionsAttributeType;
-use Sulu\Product\Application\AttributeType\RangeAttributeType;
-use Sulu\Product\Application\AttributeType\TextAttributeType;
+use Sulu\Product\Application\AttributeType\NumberRangeAttributeType;
+use Sulu\Product\Application\AttributeType\OptionMultiAttributeType;
+use Sulu\Product\Application\AttributeType\OptionSingleAttributeType;
+use Sulu\Product\Application\AttributeType\TextSingleLineAttributeType;
 use Sulu\Product\Domain\Measurement\MeasurementRegistry;
 use Sulu\Product\Tests\Unit\Fixture\LocaleKeyTranslator;
 
@@ -46,16 +46,16 @@ final class AttributeTypes
      */
     public static function formatter(): ProductAttributeValueFormatter
     {
-        $options = new OptionsAttributeType();
+        $options = new OptionSingleAttributeType();
 
         return new ProductAttributeValueFormatter(new AttributeTypeRegistry([
             self::number(),
-            new TextAttributeType(self::displayFormatter()),
+            new TextSingleLineAttributeType(self::displayFormatter()),
             new DateAttributeType(),
             $options,
             new BooleanAttributeType(new LocaleKeyTranslator()),
-            new MultiOptionsAttributeType($options),
-            new RangeAttributeType(self::number(), self::displayFormatter()),
+            new OptionMultiAttributeType($options),
+            new NumberRangeAttributeType(self::number(), self::displayFormatter()),
         ]));
     }
 }

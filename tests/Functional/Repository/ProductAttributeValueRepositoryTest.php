@@ -80,7 +80,7 @@ class ProductAttributeValueRepositoryTest extends SuluTestCase
 
         $attribute = new Attribute($group);
         $attribute->setKey($key);
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->entityManager->persist($attribute);
         $this->entityManager->flush();
 
@@ -121,7 +121,7 @@ class ProductAttributeValueRepositoryTest extends SuluTestCase
     private function createMultiOptionsAttribute(): AttributeInterface
     {
         $attribute = $this->createAttribute('colours');
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
         $attribute->addOption(new AttributeOption($attribute, 'red'));
         $attribute->addOption(new AttributeOption($attribute, 'blue'));
         $this->entityManager->flush();
@@ -130,7 +130,7 @@ class ProductAttributeValueRepositoryTest extends SuluTestCase
     }
 
     /**
-     * A row of a multi_options attribute: its value key is the uuid of its option.
+     * A row of an option_multi attribute: its value key is the uuid of its option.
      */
     private function createOptionValue(
         AttributeInterface $attribute,
@@ -210,7 +210,7 @@ class ProductAttributeValueRepositoryTest extends SuluTestCase
     public function testRowsOfOptionsDifferingOnlyInCaseAreAllowedBecauseTheirValueKeysAreUuids(): void
     {
         $attribute = $this->createAttribute('sizes');
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
         $attribute->addOption(new AttributeOption($attribute, 'XL'));
         $attribute->addOption(new AttributeOption($attribute, 'xl'));
         $this->entityManager->flush();
@@ -437,7 +437,7 @@ class ProductAttributeValueRepositoryTest extends SuluTestCase
     public function testCountValuesGroupsOptionValuesByOptionAndSkipsEmptyValues(): void
     {
         $attribute = $this->createAttribute('color');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $red = new AttributeOption($attribute, 'red');
         $red->addTranslation(new AttributeOptionTranslation($red, 'en', 'Red'));
         $blue = new AttributeOption($attribute, 'blue');

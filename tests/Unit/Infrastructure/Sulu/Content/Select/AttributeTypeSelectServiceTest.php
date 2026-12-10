@@ -33,7 +33,7 @@ class AttributeTypeSelectServiceTest extends TestCase
     {
         $this->translator = $this->prophesize(TranslatorInterface::class);
         $this->translator->trans(
-            'sulu_product.type_text',
+            'sulu_product.type_text_single_line',
             [],
             'admin',
             'en'
@@ -56,7 +56,7 @@ class AttributeTypeSelectServiceTest extends TestCase
     public function testGetValuesReturnsKeyAndTranslatedTitle(): void
     {
         $textType = $this->prophesize(AttributeTypeInterface::class);
-        $textType->getKey()->willReturn('text');
+        $textType->getKey()->willReturn('text_single_line');
 
         $numberType = $this->prophesize(AttributeTypeInterface::class);
         $numberType->getKey()->willReturn('number');
@@ -67,7 +67,7 @@ class AttributeTypeSelectServiceTest extends TestCase
         );
 
         $this->assertSame([
-            ['name' => 'text', 'title' => 'Text'],
+            ['name' => 'text_single_line', 'title' => 'Text'],
             ['name' => 'number', 'title' => 'Number'],
         ], $service->getValues('en'));
     }
@@ -75,7 +75,7 @@ class AttributeTypeSelectServiceTest extends TestCase
     public function testGetValuesAcceptsGeneratorIterable(): void
     {
         $textType = $this->prophesize(AttributeTypeInterface::class);
-        $textType->getKey()->willReturn('text');
+        $textType->getKey()->willReturn('text_single_line');
 
         $generator = (static function() use ($textType) {
             yield $textType->reveal();
@@ -84,7 +84,7 @@ class AttributeTypeSelectServiceTest extends TestCase
         $service = new AttributeTypeSelectService($generator, $this->translator->reveal());
 
         $this->assertSame([
-            ['name' => 'text', 'title' => 'Text'],
+            ['name' => 'text_single_line', 'title' => 'Text'],
         ], $service->getValues('en'));
     }
 }

@@ -83,7 +83,7 @@ class ProductResolverAttributesTest extends SuluTestCase
 
         $attribute = $this->attributeRepository->createNew($group);
         $attribute->setKey('housing');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $attribute->setPosition(1);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'de', 'Gehäuse'));
         $this->attributeRepository->add($attribute);
@@ -135,7 +135,7 @@ class ProductResolverAttributesTest extends SuluTestCase
 
         $attribute = $this->attributeRepository->createNew($group);
         $attribute->setKey('temperature');
-        $attribute->setType(AttributeInterface::TYPE_RANGE);
+        $attribute->setType(AttributeInterface::TYPE_NUMBER_RANGE);
         $attribute->setPosition(1);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'de', 'Temperatur'));
         $this->attributeRepository->add($attribute);
@@ -184,7 +184,7 @@ class ProductResolverAttributesTest extends SuluTestCase
 
         $attribute = $this->attributeRepository->createNew($group);
         $attribute->setKey('colours');
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
         $attribute->setPosition(1);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'de', 'Farben'));
         foreach (['red', 'blue', 'green'] as $optionKey) {

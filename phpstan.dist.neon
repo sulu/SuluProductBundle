@@ -12,6 +12,7 @@ includes:
 parameters:
     phpVersion: 80400
     paths:
+        - migrations
         - src
         - tests
     level: max

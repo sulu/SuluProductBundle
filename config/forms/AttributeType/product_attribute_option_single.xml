@@ -3,9 +3,9 @@
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd">
 
-    <key>product_attribute_text_area</key>
+    <key>product_attribute_option_single</key>
 
     <properties>
-        <property name="value" type="text_area" colspan="12"/>
+        <property name="value" type="single_select" colspan="12"/>
     </properties>
 </form>

@@ -71,7 +71,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
                 $this->valueRow('range-1', 'from', $from),
                 $this->valueRow('range-1', 'to', $to),
             ],
-            [['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_RANGE, 'filterable' => false, 'config' => null === $unit ? [] : ['unit' => $unit], 'defaultLocale' => null]],
+            [['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_NUMBER_RANGE, 'filterable' => false, 'config' => null === $unit ? [] : ['unit' => $unit], 'defaultLocale' => null]],
             [['attributeUuid' => 'range-1', 'locale' => 'en', 'name' => 'Temperature']],
         );
 
@@ -82,7 +82,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
     {
         $document = $this->enhanceDocument(
             [$this->valueRow('range-1', 'to', 9.0)],
-            [['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_RANGE, 'filterable' => false, 'config' => [], 'defaultLocale' => null]],
+            [['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_NUMBER_RANGE, 'filterable' => false, 'config' => [], 'defaultLocale' => null]],
         );
 
         $this->assertSame(['temperature: ≤ 9'], $document['content'], 'Without a translated label the key is used.');
@@ -97,7 +97,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
                 $this->valueRow('number-1', 'value', 2.5),
             ],
             [
-                ['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_RANGE, 'filterable' => true, 'config' => [], 'defaultLocale' => null],
+                ['uuid' => 'range-1', 'key' => 'temperature', 'type' => AttributeInterface::TYPE_NUMBER_RANGE, 'filterable' => true, 'config' => [], 'defaultLocale' => null],
                 ['uuid' => 'number-1', 'key' => 'weight', 'type' => AttributeInterface::TYPE_NUMBER, 'filterable' => true, 'config' => [], 'defaultLocale' => null],
             ],
         );
@@ -215,7 +215,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
     {
         $document = $this->enhanceDocument(
             [['text' => "Line one\nLine two"] + $this->valueRow('area-1', 'value', null)],
-            [['uuid' => 'area-1', 'key' => 'note', 'type' => AttributeInterface::TYPE_TEXT_AREA, 'filterable' => false, 'config' => [], 'defaultLocale' => null]],
+            [['uuid' => 'area-1', 'key' => 'note', 'type' => AttributeInterface::TYPE_TEXT_MULTI_LINE, 'filterable' => false, 'config' => [], 'defaultLocale' => null]],
             [['attributeUuid' => 'area-1', 'locale' => 'en', 'name' => 'Note']],
         );
 
@@ -231,7 +231,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
     }
 
     /**
-     * A stored multi_options row: one per selected option, its value key is the option key. A row
+     * A stored option_multi row: one per selected option, its value key is the option key. A row
      * without an option is what a deleted option leaves behind.
      *
      * @return array{productId: string, locale: string|null, attributeUuid: string, valueKey: string, optionKey: string|null, number: float|null, text: string|null, mode: ProductFamilyAttributeModeEnum|null}
@@ -246,7 +246,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
      */
     private function multiOptionsAttribute(bool $filterable): array
     {
-        return ['uuid' => 'multi-1', 'key' => 'colours', 'type' => AttributeInterface::TYPE_MULTI_OPTIONS, 'filterable' => $filterable, 'config' => [], 'defaultLocale' => null];
+        return ['uuid' => 'multi-1', 'key' => 'colours', 'type' => AttributeInterface::TYPE_OPTION_MULTI, 'filterable' => $filterable, 'config' => [], 'defaultLocale' => null];
     }
 
     /**

@@ -82,7 +82,7 @@ class AttributeControllerTest extends SuluTestCase
             [],
             [],
             [],
-            \json_encode(['locale' => 'en', 'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId]) ?: null,
+            \json_encode(['locale' => 'en', 'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId]) ?: null,
         );
         $this->assertHttpStatusCode(201, $this->client->getResponse());
 
@@ -112,7 +112,7 @@ class AttributeControllerTest extends SuluTestCase
                 [],
                 [],
                 [],
-                \json_encode(['locale' => 'en', 'key' => $key, 'name' => $key, 'type' => 'text', 'group' => $groupAId]) ?: null,
+                \json_encode(['locale' => 'en', 'key' => $key, 'name' => $key, 'type' => 'text_single_line', 'group' => $groupAId]) ?: null,
             );
             $this->assertHttpStatusCode(201, $this->client->getResponse());
         }
@@ -123,7 +123,7 @@ class AttributeControllerTest extends SuluTestCase
             [],
             [],
             [],
-            \json_encode(['locale' => 'en', 'key' => 'attr-b1', 'name' => 'attr-b1', 'type' => 'text', 'group' => $groupBId]) ?: null,
+            \json_encode(['locale' => 'en', 'key' => 'attr-b1', 'name' => 'attr-b1', 'type' => 'text_single_line', 'group' => $groupBId]) ?: null,
         );
         $this->assertHttpStatusCode(201, $this->client->getResponse());
 
@@ -154,7 +154,7 @@ class AttributeControllerTest extends SuluTestCase
                 [],
                 [],
                 [],
-                \json_encode(['locale' => 'en', 'key' => $key, 'name' => $key, 'type' => 'text', 'group' => $group]) ?: null,
+                \json_encode(['locale' => 'en', 'key' => $key, 'name' => $key, 'type' => 'text_single_line', 'group' => $group]) ?: null,
             );
             $this->assertHttpStatusCode(201, $this->client->getResponse());
         }
@@ -188,7 +188,7 @@ class AttributeControllerTest extends SuluTestCase
                 [],
                 [],
                 [],
-                \json_encode(['locale' => 'en', 'key' => $key, 'name' => $key, 'type' => 'text', 'group' => $group]) ?: null,
+                \json_encode(['locale' => 'en', 'key' => $key, 'name' => $key, 'type' => 'text_single_line', 'group' => $group]) ?: null,
             );
             $this->assertHttpStatusCode(201, $this->client->getResponse());
         }
@@ -222,7 +222,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'probe',
                 'name' => 'Probe',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'group' => $groupId,
             ]) ?: null,
         );
@@ -269,7 +269,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'color',
                 'name' => 'Color',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'group' => $groupId,
             ]) ?: null,
         );
@@ -315,7 +315,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'colour',
                 'name' => 'Colour',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'position' => 0,
             ]) ?: null,
         );
@@ -355,7 +355,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'size',
                 'name' => 'Size',
-                'type' => 'options',
+                'type' => 'option_single',
                 'group' => $groupId,
                 'options' => [
                     ['key' => 'small', 'name' => 'Small'],
@@ -430,7 +430,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'color',
                 'name' => 'Color',
-                'type' => 'options',
+                'type' => 'option_single',
                 'group' => $this->createGroup(),
                 'options' => [
                     ['key' => 'red', 'name' => 'Red'],
@@ -462,7 +462,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'color',
                 'name' => 'Color',
-                'type' => 'options',
+                'type' => 'option_single',
                 'group' => $this->createGroup(),
                 'options' => \array_map(
                     static fn (string $key, string $name): array => ['key' => $key, 'name' => $name],
@@ -508,7 +508,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'color',
                 'name' => 'Color',
-                'type' => 'options',
+                'type' => 'option_single',
                 'options' => $options,
             ]) ?: null,
         );
@@ -572,7 +572,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'note',
                 'name' => 'Note',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'group' => $groupId,
             ]) ?: null,
         );
@@ -732,7 +732,7 @@ class AttributeControllerTest extends SuluTestCase
             'locale' => 'en',
             'key' => 'colours',
             'name' => 'Colours',
-            'type' => 'multi_options',
+            'type' => 'option_multi',
             'group' => $groupId,
             'filterable' => true,
             'options' => [
@@ -777,7 +777,7 @@ class AttributeControllerTest extends SuluTestCase
 
         $data = \json_decode((string) $response->getContent(), true);
         $this->assertIsArray($data);
-        $this->assertSame('multi_options', $data['type']);
+        $this->assertSame('option_multi', $data['type']);
         $this->assertSame($expectedFilterable, $data['filterable']);
         /** @var array{options: list<array{id: string, key: string, name: string}>} $data */
         $this->assertSame(
@@ -797,7 +797,7 @@ class AttributeControllerTest extends SuluTestCase
             'locale' => 'en',
             'key' => 'temperature',
             'name' => 'Temperature',
-            'type' => 'range',
+            'type' => 'number_range',
             'group' => $groupId,
             'filterable' => true,
             'config' => ['unit' => 'CELSIUS', 'min' => -50, 'max' => 150, 'displayFormat' => '%from% to %to% %unit%'],
@@ -832,7 +832,7 @@ class AttributeControllerTest extends SuluTestCase
 
         $data = \json_decode((string) $response->getContent(), true);
         $this->assertIsArray($data);
-        $this->assertSame('range', $data['type']);
+        $this->assertSame('number_range', $data['type']);
         $this->assertSame($expectedName, $data['name']);
         $this->assertSame('temperature', $data['measurementFamily']);
         $this->assertFalse($data['filterable'], 'A range has no filter field.');
@@ -960,7 +960,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'color',
                 'name' => 'Color',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'position' => 0,
             ]) ?: null,
         );
@@ -993,7 +993,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'post-dup-unique',
                 'name' => 'Post Dup Unique',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'group' => $groupId,
             ]) ?: null,
         );
@@ -1009,7 +1009,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'post-dup-unique',
                 'name' => 'Post Dup Unique Duplicate',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'group' => $groupId,
             ]) ?: null,
         );
@@ -1039,7 +1039,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'put-dup-first',
                 'name' => 'Put Dup First',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'group' => $groupId,
             ]) ?: null,
         );
@@ -1055,7 +1055,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'put-dup-second',
                 'name' => 'Put Dup Second',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'group' => $groupId,
             ]) ?: null,
         );
@@ -1075,7 +1075,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'put-dup-first',
                 'name' => 'Put Dup First Duplicate',
-                'type' => 'text',
+                'type' => 'text_single_line',
                 'position' => 0,
             ]) ?: null,
         );
@@ -1105,7 +1105,7 @@ class AttributeControllerTest extends SuluTestCase
                 'locale' => 'en',
                 'key' => 'weight',
                 'name' => 'Weight',
-                'type' => 'options',
+                'type' => 'option_single',
                 'group' => $groupId,
                 'options' => [
                     ['key' => 'heavy', 'name' => 'Heavy'],

@@ -174,7 +174,7 @@ class ProductVariantControllerTest extends SuluTestCase
         return $id;
     }
 
-    private function createAttribute(string $key, string $name, string $type = AttributeInterface::TYPE_TEXT, bool $localized = false): string
+    private function createAttribute(string $key, string $name, string $type = AttributeInterface::TYPE_TEXT_SINGLE_LINE, bool $localized = false): string
     {
         $container = self::getContainer();
 
@@ -216,7 +216,7 @@ class ProductVariantControllerTest extends SuluTestCase
 
         $attribute = $attributeRepository->createNew($group);
         $attribute->setKey('colours');
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', 'Colours'));
         foreach (['red' => 'Red', 'blue' => 'Blue', 'green' => 'Green'] as $key => $name) {
             $option = new AttributeOption($attribute, $key);
@@ -539,7 +539,7 @@ class ProductVariantControllerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $uuid = $this->createAttribute('description', 'Description', AttributeInterface::TYPE_TEXT, true);
+        $uuid = $this->createAttribute('description', 'Description', AttributeInterface::TYPE_TEXT_SINGLE_LINE, true);
         $familyId = $this->createProductFamily([$uuid => ['required' => false, 'mode' => 'overridable']]);
         $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS, [$uuid => 'Rot']);
 
@@ -2029,7 +2029,7 @@ class ProductVariantControllerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_RANGE);
+        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE);
         $familyId = $this->createProductFamily([$rangeUuid => ['mode' => 'variant_specific']]);
         $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
         $childId = $this->createVariant($parentId);
@@ -2050,7 +2050,7 @@ class ProductVariantControllerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_RANGE);
+        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE);
         $familyId = $this->createProductFamily([$rangeUuid => ['mode' => 'variant_specific']]);
         $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
 
@@ -2089,7 +2089,7 @@ class ProductVariantControllerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_RANGE);
+        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE);
         $familyId = $this->createProductFamily([$rangeUuid => ['mode' => 'variant_specific']]);
         $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
         $childId = $this->createVariant($parentId);
@@ -2115,7 +2115,7 @@ class ProductVariantControllerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_RANGE);
+        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE);
         $familyId = $this->createProductFamily([$rangeUuid => ['mode' => 'variant_specific']]);
         $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
         $childId = $this->createVariant($parentId);
@@ -2143,7 +2143,7 @@ class ProductVariantControllerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_RANGE);
+        $rangeUuid = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE);
         $familyId = $this->createProductFamily([$rangeUuid => ['required' => true, 'mode' => 'variant_specific']]);
         $parentId = $this->createProduct($familyId, 'Parent Product', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
 

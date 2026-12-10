@@ -30,8 +30,8 @@ final class AttributeMapper implements AttributeMapperInterface
     private const FILTERABLE_TYPES = [
         AttributeInterface::TYPE_NUMBER,
         AttributeInterface::TYPE_DATE,
-        AttributeInterface::TYPE_OPTIONS,
-        AttributeInterface::TYPE_MULTI_OPTIONS,
+        AttributeInterface::TYPE_OPTION_SINGLE,
+        AttributeInterface::TYPE_OPTION_MULTI,
         AttributeInterface::TYPE_BOOLEAN,
     ];
 

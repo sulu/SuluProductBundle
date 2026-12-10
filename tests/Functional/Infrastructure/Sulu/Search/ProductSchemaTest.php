@@ -69,8 +69,8 @@ class ProductSchemaTest extends SuluTestCase
             ['weight', AttributeInterface::TYPE_NUMBER, true],
             ['delivered', AttributeInterface::TYPE_DATE, true],
             ['length', AttributeInterface::TYPE_NUMBER, false],
-            ['colour', AttributeInterface::TYPE_OPTIONS, true],
-            ['note', AttributeInterface::TYPE_TEXT, false],
+            ['colour', AttributeInterface::TYPE_OPTION_SINGLE, true],
+            ['note', AttributeInterface::TYPE_TEXT_SINGLE_LINE, false],
         ] as [$key, $type, $filterable]) {
             $attribute = $attributeRepository->createNew($group);
             $attribute->setKey($key);
@@ -89,7 +89,7 @@ class ProductSchemaTest extends SuluTestCase
         $this->assertTrue($fields['weight']->filterable);
         $this->assertInstanceOf(Field\FloatField::class, $fields['delivered']);
         $this->assertArrayNotHasKey('length', $fields, 'A number attribute with Filterable off gets no field.');
-        $this->assertArrayNotHasKey('colour', $fields, 'An options attribute is filtered through the text values.');
+        $this->assertArrayNotHasKey('colour', $fields, 'An option attribute is filtered through the text values.');
         $this->assertArrayNotHasKey('note', $fields);
         $this->assertContains('product.attributes_numeric_values.weight', $index->filterableFields);
         $this->assertContains('product.attributes_numeric_values.weight', $index->facetFields);

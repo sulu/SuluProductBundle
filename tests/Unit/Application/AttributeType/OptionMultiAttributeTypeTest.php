@@ -18,8 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FieldMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\OptionMetadata;
-use Sulu\Product\Application\AttributeType\MultiOptionsAttributeType;
-use Sulu\Product\Application\AttributeType\OptionsAttributeType;
+use Sulu\Product\Application\AttributeType\OptionMultiAttributeType;
+use Sulu\Product\Application\AttributeType\OptionSingleAttributeType;
 use Sulu\Product\Domain\Model\Attribute;
 use Sulu\Product\Domain\Model\AttributeGroup;
 use Sulu\Product\Domain\Model\AttributeInterface;
@@ -27,17 +27,17 @@ use Sulu\Product\Domain\Model\AttributeOption;
 use Sulu\Product\Domain\Model\AttributeOptionTranslation;
 use Sulu\Product\Tests\Unit\Support\FormOf;
 
-#[CoversClass(MultiOptionsAttributeType::class)]
-class MultiOptionsAttributeTypeTest extends TestCase
+#[CoversClass(OptionMultiAttributeType::class)]
+class OptionMultiAttributeTypeTest extends TestCase
 {
-    private function type(): MultiOptionsAttributeType
+    private function type(): OptionMultiAttributeType
     {
-        return new MultiOptionsAttributeType(new OptionsAttributeType());
+        return new OptionMultiAttributeType(new OptionSingleAttributeType());
     }
 
     public function testKey(): void
     {
-        self::assertSame(AttributeInterface::TYPE_MULTI_OPTIONS, $this->type()->getKey());
+        self::assertSame(AttributeInterface::TYPE_OPTION_MULTI, $this->type()->getKey());
     }
 
     public function testConfigureFieldAddsTheOptionsAsCollection(): void
@@ -67,7 +67,7 @@ class MultiOptionsAttributeTypeTest extends TestCase
         $multiOptionsField = new FieldMetadata('value');
         $this->type()->configureForm(FormOf::fields($multiOptionsField), $attribute, 'en');
         $optionsField = new FieldMetadata('value');
-        (new OptionsAttributeType())->configureForm(FormOf::fields($optionsField), $attribute, 'en');
+        (new OptionSingleAttributeType())->configureForm(FormOf::fields($optionsField), $attribute, 'en');
 
         self::assertEquals($optionsField->getOptions(), $multiOptionsField->getOptions());
     }

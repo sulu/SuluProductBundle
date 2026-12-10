@@ -91,7 +91,7 @@ class GetAttributeValuesTest extends TestCase
     {
         $attribute = new Attribute(new AttributeGroup());
         $attribute->setKey('temperature');
-        $attribute->setType(AttributeInterface::TYPE_RANGE);
+        $attribute->setType(AttributeInterface::TYPE_NUMBER_RANGE);
         $this->attributeRepository->findOneBy(['key' => 'temperature'])->willReturn($attribute);
         $this->productAttributeValueRepository->countValues(Argument::cetera())->shouldNotBeCalled();
 
@@ -99,7 +99,7 @@ class GetAttributeValuesTest extends TestCase
             $this->attributeRepository->reveal(),
             $this->productAttributeValueRepository->reveal(),
             AttributeTypes::formatter(),
-            ProductAttributeFragmentLoader::converter(['range' => ['from' => 'number', 'to' => 'number']]),
+            ProductAttributeFragmentLoader::converter(['number_range' => ['from' => 'number', 'to' => 'number']]),
         );
 
         $result = $getAttributeValues('temperature', 'en');
@@ -117,7 +117,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('material');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->attributeRepository->findOneBy(['key' => 'material'])->willReturn($attribute);
 
         $this->productAttributeValueRepository->countValues([
@@ -143,7 +143,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('material');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->attributeRepository->findOneBy(['key' => 'material'])->willReturn($attribute);
 
         $value = new ProductAttributeValue($this->dimensionContent(), $attribute, 'material');
@@ -258,7 +258,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $this->attributeRepository->findOneBy(['key' => 'color'])->willReturn($attribute);
 
         $option = new AttributeOption($attribute, 'red');
@@ -284,7 +284,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $this->attributeRepository->findOneBy(['key' => 'color'])->willReturn($attribute);
 
         $option = new AttributeOption($attribute, 'blue');
@@ -309,7 +309,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $this->attributeRepository->findOneBy(['key' => 'color'])->willReturn($attribute);
 
         $value = new ProductAttributeValue($this->dimensionContent(), $attribute, 'color');
@@ -351,7 +351,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('material');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->attributeRepository->findOneBy(['key' => 'material'])->willReturn($attribute);
 
         $this->productAttributeValueRepository->countValues([
@@ -373,7 +373,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('finish');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $this->attributeRepository->findOneBy(['key' => 'finish'])->willReturn($attribute);
 
         $option = new AttributeOption($attribute, 'heavy_duty');
@@ -418,7 +418,7 @@ class GetAttributeValuesTest extends TestCase
         $group = new AttributeGroup();
         $attribute = new Attribute($group);
         $attribute->setKey('material');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->attributeRepository->findOneBy(['key' => 'material'])->willReturn($attribute);
 
         $this->productAttributeValueRepository->countValues([
