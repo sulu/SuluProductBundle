@@ -14,7 +14,7 @@
         "doctrine/migrations": "^3.9",
         "doctrine/orm": "^2.17.3 || ^3.3",
         "sulu/messenger": "^1.0",
-        "sulu/sulu": "^3.1.0-alpha2@dev",
+        "sulu/sulu": "^3.1.0-RC1 || ^3.1@dev",
         "symfony/config": "^6.4 || ^7.1 || ^8.0",
         "symfony/dependency-injection": "^6.4 || ^7.1 || ^8.0",
         "symfony/event-dispatcher": "^6.4 || ^7.1 || ^8.0",
