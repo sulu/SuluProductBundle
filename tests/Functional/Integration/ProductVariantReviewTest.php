@@ -259,7 +259,7 @@ class ProductVariantReviewTest extends SuluTestCase
         $this->publishVariant();
         $this->requestDraftReview();
 
-        $this->assertSame('review_draft', $this->getFirstListItem($this->variantsUrl(), 'product_variants')['workflowPlace']);
+        $this->assertSame('review_draft', $this->getFirstListItem($this->variantsUrl() . '&fields=name', 'product_variants')['workflowPlace']);
     }
 
     private function publishVariant(): void

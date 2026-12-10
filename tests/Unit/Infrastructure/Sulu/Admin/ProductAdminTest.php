@@ -78,6 +78,7 @@ class ProductAdminTest extends TestCase
 
         $this->requestWorkflowResolver = $this->prophesize(RequestWorkflowResolverInterface::class);
         $this->requestWorkflowResolver->resolveTemplateKeysWithWorkflow(Argument::cetera())->willReturn(['default']);
+        $this->requestWorkflowResolver->hasDefaultTemplateWorkflow(Argument::cetera())->willReturn(true);
 
         $this->admin = new ProductAdmin(
             $this->viewBuilderFactory,
@@ -368,7 +369,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame(['productId'], $view->getOption('routerAttributesToEditView'));
         $this->assertSame(ProductAdmin::VARIANT_ADD_TABS_VIEW, $view->getParent());
         $this->assertSame(
-            [['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']]],
+            [['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.publish', 'sulu_admin.publish']]],
             $this->describeToolbarActions($viewCollection, ProductAdmin::VARIANT_ADD_TABS_VIEW . '.details'),
         );
     }
@@ -387,7 +388,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getParent());
         $this->assertSame(
             [
-                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.publish', 'sulu_admin.publish']],
                 ['sulu_content.review_workflow_transition_request', []],
                 ['sulu_admin.delete', []],
                 ['sulu_admin.edit', ['sulu_admin.delete_draft', 'sulu_admin.set_unpublished']],
@@ -404,11 +405,12 @@ class ProductAdminTest extends TestCase
         $this->assertInstanceOf(DropdownToolbarAction::class, $saveDropdown);
         $this->assertSame('su-save', $saveDropdown->getOptions()['icon']);
 
-        [$draft, , $publish] = $this->getDropdownEntries($saveDropdown);
-        $this->assertSame('sulu_admin.save_draft', $draft->getOptions()['label']);
-        $this->assertSame(['action' => 'draft'], $draft->getOptions()['options']);
-        $this->assertSame('sulu_admin.save_publish', $publish->getOptions()['label']);
-        $this->assertSame(['action' => 'publish'], $publish->getOptions()['options']);
+        $entries = $this->getDropdownEntries($saveDropdown);
+        $this->assertSame('sulu_admin.save_draft', $entries['save_draft']->getOptions()['label']);
+        $this->assertSame(['action' => 'draft'], $entries['save_draft']->getOptions()['options']);
+        $this->assertSame('sulu_content.request_for_publish', $entries['request_for_publish']->getType());
+        $this->assertSame('sulu_admin.publish', $entries['publish']->getType());
+        $this->assertSame('sulu_content.workflow_transition_request.bypass_review_publish', $entries['bypass_review_publish']->getOptions()['label']);
     }
 
     public function testVariantFormsHideThePublishEntriesWithoutLivePermission(): void
@@ -418,17 +420,17 @@ class ProductAdminTest extends TestCase
         foreach ([ProductAdmin::VARIANT_ADD_TABS_VIEW, ProductAdmin::VARIANT_EDIT_TABS_VIEW] as $view) {
             $saveDropdown = $this->getToolbarActions($viewCollection, $view . '.details')[0];
             $this->assertInstanceOf(DropdownToolbarAction::class, $saveDropdown);
-            [$draft, $request, $saveAndPublish, $publish] = $this->getDropdownEntries($saveDropdown);
+            $entries = $this->getDropdownEntries($saveDropdown);
 
-            $this->assertStringNotContainsString('false', $this->getVisibleCondition($draft));
-            $this->assertStringNotContainsString('false', $this->getVisibleCondition($request));
-            $this->assertStringContainsString('(false)', $this->getVisibleCondition($saveAndPublish));
-            $this->assertStringContainsString('(false)', $this->getVisibleCondition($publish));
+            $this->assertStringNotContainsString('false', $this->getVisibleCondition($entries['save_draft']));
+            $this->assertStringNotContainsString('false', $this->getVisibleCondition($entries['request_for_publish']));
+            $this->assertStringContainsString('(false)', $this->getVisibleCondition($entries['publish']));
+            $this->assertStringContainsString('(false)', $this->getVisibleCondition($entries['bypass_review_publish']));
         }
 
         $this->assertSame(
             [
-                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.publish', 'sulu_admin.publish']],
                 ['sulu_content.review_workflow_transition_request', []],
                 ['sulu_admin.delete', []],
             ],
@@ -442,7 +444,7 @@ class ProductAdminTest extends TestCase
 
         $this->assertSame(
             [
-                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.save', 'sulu_admin.publish']],
+                ['sulu_admin.save', ['sulu_admin.save', 'sulu_content.request_for_publish', 'sulu_admin.publish', 'sulu_admin.publish']],
                 ['sulu_content.review_workflow_transition_request', []],
                 ['sulu_admin.edit', ['sulu_admin.delete_draft', 'sulu_admin.set_unpublished']],
             ],
@@ -488,6 +490,7 @@ class ProductAdminTest extends TestCase
     public function testVariantInsightsListNoRequestsWithoutARequestWorkflow(): void
     {
         $this->requestWorkflowResolver->resolveTemplateKeysWithWorkflow(Argument::cetera())->willReturn([]);
+        $this->requestWorkflowResolver->hasDefaultTemplateWorkflow(Argument::cetera())->willReturn(false);
 
         $viewCollection = $this->configureViewsWithVariantPermissions(add: true, delete: true, live: true);
 
@@ -522,11 +525,11 @@ class ProductAdminTest extends TestCase
     }
 
     /**
-     * @return ToolbarAction[]
+     * @return array<array-key, ToolbarAction> the core's entries keyed by name, e.g. `save_draft`
      */
     private function getDropdownEntries(DropdownToolbarAction $dropdown): array
     {
-        /** @var ToolbarAction[] $entries */
+        /** @var array<array-key, ToolbarAction> $entries */
         $entries = $dropdown->getOptions()['toolbarActions'];
 
         return $entries;
@@ -544,7 +547,7 @@ class ProductAdminTest extends TestCase
                 $this->assertIsString($label);
                 $described[] = [
                     $label,
-                    \array_map(static fn (ToolbarAction $entry): string => $entry->getType(), $this->getDropdownEntries($toolbarAction)),
+                    \array_values(\array_map(static fn (ToolbarAction $entry): string => $entry->getType(), $this->getDropdownEntries($toolbarAction))),
                 ];
                 continue;
             }

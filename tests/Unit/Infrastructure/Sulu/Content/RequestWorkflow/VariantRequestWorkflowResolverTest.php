@@ -93,11 +93,11 @@ class VariantRequestWorkflowResolverTest extends TestCase
         $this->assertSame(['product'], (new VariantRequestWorkflowResolver($inner))->resolveTemplateKeysWithWorkflow('products', 'product'));
     }
 
-    public function testTheDefaultTemplateComesFromTheInnerResolver(): void
+    public function testTheDefaultTemplateWorkflowComesFromTheInnerResolver(): void
     {
         $inner = $this->createMock(RequestWorkflowResolverInterface::class);
-        $inner->expects($this->once())->method('resolveDefaultTemplateWithWorkflow')->with('products', 'product')->willReturn('product');
+        $inner->expects($this->once())->method('hasDefaultTemplateWorkflow')->with('products', 'product')->willReturn(true);
 
-        $this->assertSame('product', (new VariantRequestWorkflowResolver($inner))->resolveDefaultTemplateWithWorkflow('products', 'product'));
+        $this->assertTrue((new VariantRequestWorkflowResolver($inner))->hasDefaultTemplateWorkflow('products', 'product'));
     }
 }
