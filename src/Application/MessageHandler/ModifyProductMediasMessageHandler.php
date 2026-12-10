@@ -61,6 +61,7 @@ final class ModifyProductMediasMessageHandler
             $locale = $localizedDimensionContent->getLocale();
             if (null === $locale
                 || DimensionContentInterface::STAGE_DRAFT !== $localizedDimensionContent->getStage()
+                || DimensionContentInterface::CURRENT_VERSION !== $localizedDimensionContent->getVersion()
                 || !\in_array($localizedDimensionContent->getWorkflowPlace(), self::EDITABLE_PLACES, true)
             ) {
                 continue;

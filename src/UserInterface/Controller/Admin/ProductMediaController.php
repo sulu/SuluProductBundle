@@ -93,7 +93,8 @@ final class ProductMediaController implements SecuredControllerInterface
                 $this->dimensionContentClass => new DoctrineJoinDescriptor(
                     $this->dimensionContentClass,
                     $this->productClass . '.dimensionContents',
-                    $this->dimensionContentClass . '.locale IS NULL AND ' . $this->dimensionContentClass . '.stage = :stage',
+                    $this->dimensionContentClass . '.locale IS NULL AND ' . $this->dimensionContentClass . '.stage = :stage AND '
+                    . $this->dimensionContentClass . '.version = :version',
                 ),
                 self::MEDIA_ENTITY_KEY => new DoctrineJoinDescriptor(
                     self::MEDIA_ENTITY_KEY,
@@ -115,6 +116,7 @@ final class ProductMediaController implements SecuredControllerInterface
         );
         $listBuilder->setParameter('contactId', $productUuid);
         $listBuilder->setParameter('stage', DimensionContentInterface::STAGE_DRAFT);
+        $listBuilder->setParameter('version', DimensionContentInterface::CURRENT_VERSION);
         $listBuilder->where($fieldDescriptors['contactId'], $productUuid);
 
         $listRepresentation = $this->mediaListRepresentationFactory->getListRepresentation(

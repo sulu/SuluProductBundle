@@ -115,6 +115,21 @@ final class ProductDocumentsTest extends SuluTestCase
         $this->assertSame(404, $this->client->getResponse()->getStatusCode());
     }
 
+    public function testRemovingThePublishedDocumentsEmptiesTheList(): void
+    {
+        $id = $this->createProduct();
+        $media = $this->createMediaId();
+        $this->patch($id, [$media]);
+        $this->put($id, [], 'publish');
+
+        $this->client->request('DELETE', '/admin/api/product-medias/' . $media . '.json?contactId=' . $id);
+
+        $this->assertSame(204, $this->client->getResponse()->getStatusCode());
+        $this->assertSame([], $this->listedMediaIds($id));
+        $this->assertSame([], $this->getProduct($id)['medias']);
+        $this->assertSame([$media], $this->mediaIdsOfStage($id, DimensionContentInterface::STAGE_LIVE));
+    }
+
     public function testTheListAndTheRemovalOfAnUnknownProductAreNotFound(): void
     {
         $unknown = '01234567-0123-7123-8123-0123456789ab';

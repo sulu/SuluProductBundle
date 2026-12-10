@@ -117,7 +117,10 @@ class Product implements ProductInterface
     public function findUnlocalizedDimensionContent(string $stage): ?ProductDimensionContentInterface
     {
         foreach ($this->getDimensionContents() as $dimensionContent) {
-            if (null === $dimensionContent->getLocale() && $stage === $dimensionContent->getStage()) {
+            if (null === $dimensionContent->getLocale()
+                && $stage === $dimensionContent->getStage()
+                && DimensionContentInterface::CURRENT_VERSION === $dimensionContent->getVersion()
+            ) {
                 return $dimensionContent;
             }
         }
