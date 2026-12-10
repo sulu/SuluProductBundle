@@ -24,7 +24,8 @@ class ProductMediasMerger implements MergerInterface
             return;
         }
 
-        if (!$sourceObject instanceof ProductDimensionContentInterface) {
+        // Only the unlocalized dimension content holds documents, reading the localized one would cost a query.
+        if (!$sourceObject instanceof ProductDimensionContentInterface || null !== $sourceObject->getLocale()) {
             return;
         }
 

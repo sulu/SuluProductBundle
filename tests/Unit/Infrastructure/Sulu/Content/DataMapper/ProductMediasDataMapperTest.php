@@ -15,6 +15,7 @@ namespace Sulu\Product\Tests\Unit\Infrastructure\Sulu\Content\DataMapper;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
@@ -70,12 +71,20 @@ class ProductMediasDataMapperTest extends TestCase
 
     private function mapper(): ProductMediasDataMapper
     {
-        $repository = $this->prophesize(MediaRepositoryInterface::class);
+        $medias = [];
         foreach ([1, 2, 3] as $id) {
             $media = $this->prophesize(MediaInterface::class);
             $media->getId()->willReturn($id);
-            $repository->findMediaById($id)->willReturn($media->reveal());
+            $medias[$id] = $media->reveal();
         }
+
+        $repository = $this->prophesize(MediaRepositoryInterface::class);
+        $repository->findBy(Argument::type('array'))->will(static function(array $arguments) use ($medias): array {
+            /** @var array{id: list<int>} $criteria */
+            $criteria = $arguments[0];
+
+            return \array_values(\array_intersect_key($medias, \array_flip($criteria['id'])));
+        });
 
         return new ProductMediasDataMapper(new ProductMediaUpdater($repository->reveal()));
     }

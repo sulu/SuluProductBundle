@@ -44,6 +44,7 @@ content package reads the route property off the template metadata. A template d
 The documents of a product or variant are media linked to its unlocalized content in the
 `pr_product_dimension_content_medias` table and managed on its Documents tab, a list like the Documents tab of contacts
 and accounts. They apply to every locale. The tab changes the draft, and publishing takes the documents live.
+Discarding the draft of a locale resets them to the published documents.
 `sulu_product_create`, `sulu_product_update` and `sulu_product_variant_update` still take them as
 `details.documents.ids`, and the website resolves them as `product.documents`.
 

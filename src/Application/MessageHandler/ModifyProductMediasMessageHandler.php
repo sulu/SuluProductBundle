@@ -28,16 +28,6 @@ use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
  */
 final class ModifyProductMediasMessageHandler
 {
-    /**
-     * The places the `edit` transition leaves, as the WorkflowDataMapper of a form save applies it.
-     */
-    private const EDITABLE_PLACES = [
-        WorkflowInterface::WORKFLOW_PLACE_PUBLISHED,
-        WorkflowInterface::WORKFLOW_PLACE_DRAFT,
-        WorkflowInterface::WORKFLOW_PLACE_REVIEW,
-        WorkflowInterface::WORKFLOW_PLACE_REVIEW_DRAFT,
-    ];
-
     public function __construct(
         private ProductRepositoryInterface $productRepository,
         private ProductMediaUpdater $productMediaUpdater,
@@ -62,7 +52,6 @@ final class ModifyProductMediasMessageHandler
             if (null === $locale
                 || DimensionContentInterface::STAGE_DRAFT !== $localizedDimensionContent->getStage()
                 || DimensionContentInterface::CURRENT_VERSION !== $localizedDimensionContent->getVersion()
-                || !\in_array($localizedDimensionContent->getWorkflowPlace(), self::EDITABLE_PLACES, true)
             ) {
                 continue;
             }

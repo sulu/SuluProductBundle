@@ -37,6 +37,18 @@ final class ProductMediasMergerTest extends TestCase
         $this->assertSame([2, 7], $target->getMediaIds());
     }
 
+    public function testIgnoresALocalizedSource(): void
+    {
+        $source = new ProductDimensionContent(new Product());
+        $source->setLocale('en');
+        $source->addMedia($this->media(7));
+        $target = new ProductDimensionContent(new Product());
+
+        (new ProductMediasMerger())->merge($target, $source);
+
+        $this->assertSame([], $target->getMediaIds());
+    }
+
     public function testIgnoresOtherObjects(): void
     {
         $target = new ProductDimensionContent(new Product());

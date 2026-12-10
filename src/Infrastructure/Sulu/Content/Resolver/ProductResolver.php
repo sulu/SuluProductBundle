@@ -381,7 +381,7 @@ class ProductResolver implements ResolverInterface
 
         $data = $dimensionContent->getDetailsData();
 
-        // The documents are a relation, so reading them costs a query that a reference without them does not pay.
+        // Resolving the documents loads their media, which a reference without them does not need.
         if (null === $requested || \in_array('documents', $requested, true)) {
             $documentsField = new FieldMetadata('details/documents');
             $documentsField->setType('media_selection');

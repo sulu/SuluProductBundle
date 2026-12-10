@@ -17,6 +17,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Sulu\Component\Persistence\Model\AuditableTrait;
 use Sulu\Content\Domain\Model\ContentRichEntityTrait;
+use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -116,15 +117,9 @@ class Product implements ProductInterface
 
     public function findUnlocalizedDimensionContent(string $stage): ?ProductDimensionContentInterface
     {
-        foreach ($this->getDimensionContents() as $dimensionContent) {
-            if (null === $dimensionContent->getLocale()
-                && $stage === $dimensionContent->getStage()
-                && DimensionContentInterface::CURRENT_VERSION === $dimensionContent->getVersion()
-            ) {
-                return $dimensionContent;
-            }
-        }
+        $dimensionContent = (new DimensionContentCollection($this->getDimensionContents(), [], ProductDimensionContent::class))
+            ->getDimensionContent(['locale' => null, 'stage' => $stage]);
 
-        return null;
+        return $dimensionContent instanceof ProductDimensionContentInterface ? $dimensionContent : null;
     }
 }
