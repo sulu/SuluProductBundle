@@ -1951,7 +1951,7 @@ final class SuluProductBundle extends AbstractBundle
                                 'detail' => ProductAdmin::EDIT_TABS_VIEW,
                             ],
                         ],
-                        // The core toolbar actions of the Documents tab list and patch it, the way they do for contacts.
+                        // The core toolbar actions of the Documents tab list and delete it, the way they do for contacts.
                         'product_media' => [
                             'routes' => [
                                 'list' => 'sulu_product.get_product_medias',

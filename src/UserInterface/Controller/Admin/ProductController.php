@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Sulu\Product\UserInterface\Controller\Admin;
 
+use Sulu\Bundle\MediaBundle\Media\Exception\MediaNotFoundException;
 use Sulu\Component\Rest\Exception\EntityNotFoundException;
 use Sulu\Component\Rest\ListBuilder\Doctrine\DoctrineListBuilder;
 use Sulu\Component\Rest\ListBuilder\Doctrine\DoctrineListBuilderFactoryInterface;
@@ -36,7 +37,6 @@ use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
 use Sulu\Product\Application\Message\RemoveProductTranslationMessage;
 use Sulu\Product\Application\Message\RestoreProductVersionMessage;
-use Sulu\Product\Domain\Exception\ProductMediaNotFoundException;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
 use Sulu\Product\Domain\Model\ProductInterface;
@@ -152,7 +152,8 @@ final class ProductController implements SecuredControllerInterface
         try {
             $dimensionContent = $this->contentManager->resolve($product, $dimensionAttributes);
         } catch (ContentNotFoundException) {
-            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE]);
+            // the documents belong to no locale, and the Documents tab adds to them
+            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE, 'medias' => $product->getMediaIds()]);
         }
 
         $normalizedContent = $this->contentManager->normalize($dimensionContent);
@@ -230,7 +231,7 @@ final class ProductController implements SecuredControllerInterface
      */
     public function patchAction(Request $request, string $id): Response
     {
-        $mediaIds = $request->request->all()['medias'] ?? [];
+        $mediaIds = $request->request->all()['medias'] ?? null;
 
         if (!\is_array($mediaIds)) {
             return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
@@ -241,7 +242,7 @@ final class ProductController implements SecuredControllerInterface
             $product = $this->handle(new Envelope(new ModifyProductMediasMessage($id, $mediaIds), [new EnableFlushStamp()]));
         } catch (ProductNotFoundException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
-        } catch (ProductMediaNotFoundException $e) {
+        } catch (MediaNotFoundException $e) {
             return new JsonResponse(['detail' => $e->getMessage()], 404);
         } catch (InvalidArgumentException) {
             return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);

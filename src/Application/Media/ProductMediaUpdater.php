@@ -15,7 +15,7 @@ namespace Sulu\Product\Application\Media;
 
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
-use Sulu\Product\Domain\Exception\ProductMediaNotFoundException;
+use Sulu\Bundle\MediaBundle\Media\Exception\MediaNotFoundException;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Webmozart\Assert\Assert;
 
@@ -34,7 +34,7 @@ final class ProductMediaUpdater
     /**
      * @param array<array-key, mixed> $mediaIds
      *
-     * @throws ProductMediaNotFoundException
+     * @throws MediaNotFoundException
      */
     public function update(ProductInterface $product, array $mediaIds): void
     {
@@ -45,7 +45,7 @@ final class ProductMediaUpdater
             $media = $this->mediaRepository->findMediaById((int) $mediaId);
 
             if (!$media instanceof MediaInterface) {
-                throw new ProductMediaNotFoundException((int) $mediaId);
+                throw new MediaNotFoundException((string) $mediaId);
             }
 
             $medias[$media->getId()] = $media;

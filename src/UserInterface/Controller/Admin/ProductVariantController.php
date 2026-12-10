@@ -34,10 +34,8 @@ use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushS
 use Sulu\Product\Application\Attribute\AttributeValueConverterInterface;
 use Sulu\Product\Application\Message\ApplyWorkflowTransitionProductMessage;
 use Sulu\Product\Application\Message\CreateProductMessage;
-use Sulu\Product\Application\Message\ModifyProductMediasMessage;
 use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
-use Sulu\Product\Domain\Exception\ProductMediaNotFoundException;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
 use Sulu\Product\Domain\Model\ProductFamilyInterface;
@@ -206,7 +204,7 @@ final class ProductVariantController implements SecuredControllerInterface
         try {
             $dimensionContent = $this->contentManager->resolve($variant, $dimensionAttributes);
         } catch (ContentNotFoundException) {
-            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE]);
+            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE, 'medias' => $variant->getMediaIds()]);
         }
 
         $normalizedContent = $this->contentManager->normalize($dimensionContent);
@@ -290,39 +288,6 @@ final class ProductVariantController implements SecuredControllerInterface
 
         return $this->applySaveAction($request, $action, $id)
             ?? $this->renderVariant($request, $parentId, $id, $family);
-    }
-
-    /**
-     * Replaces the documents of the variant with `medias`, like the patch of a product. The admin sends no parent
-     * for it, so `parentId` is not checked.
-     */
-    public function patchAction(Request $request, string $parentId, string $id): Response
-    {
-        $mediaIds = $request->request->all()['medias'] ?? [];
-
-        if (!\is_array($mediaIds)) {
-            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
-        }
-
-        try {
-            $variant = $this->productRepository->getOneBy(['uuid' => $id]);
-        } catch (ProductNotFoundException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
-
-        if (!$variant->isType(ProductInterface::TYPE_VARIANT)) {
-            throw new NotFoundHttpException(\sprintf('"%s" is not a variant.', $id));
-        }
-
-        try {
-            $this->handle(new Envelope(new ModifyProductMediasMessage($id, $mediaIds), [new EnableFlushStamp()]));
-        } catch (ProductMediaNotFoundException $e) {
-            return new JsonResponse(['detail' => $e->getMessage()], 404);
-        } catch (InvalidArgumentException) {
-            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
-        }
-
-        return new JsonResponse(['id' => $id, 'medias' => $variant->getMediaIds()]);
     }
 
     public function deleteAction(Request $request, string $parentId, string $id): Response

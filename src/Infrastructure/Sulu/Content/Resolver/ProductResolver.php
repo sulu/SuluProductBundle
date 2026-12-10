@@ -379,12 +379,15 @@ class ProductResolver implements ResolverInterface
             $items[$parts[1]] = $property;
         }
 
-        $documentsField = new FieldMetadata('details/documents');
-        $documentsField->setType('media_selection');
-        $items['documents'] = $documentsField;
-
         $data = $dimensionContent->getDetailsData();
-        $data['documents'] = ['ids' => $dimensionContent->getResource()->getMediaIds()];
+
+        // The documents are a relation, so reading them costs a query that a reference without them does not pay.
+        if (null === $requested || \in_array('documents', $requested, true)) {
+            $documentsField = new FieldMetadata('details/documents');
+            $documentsField->setType('media_selection');
+            $items['documents'] = $documentsField;
+            $data['documents'] = ['ids' => $dimensionContent->getResource()->getMediaIds()];
+        }
 
         // Filtered before resolving: an unrequested field must not reach its property resolver.
         if (null !== $requested) {

@@ -344,6 +344,18 @@ class ProductResolverDetailsTest extends ProductResolverTestCase
         self::assertSame([], $documentsView->getContent());
     }
 
+    public function testDocumentsAreOnlyResolvedWhenRequested(): void
+    {
+        $dc = $this->makeDimensionContent();
+        $dc->getResource()->addMedia($this->media(7));
+
+        $content = $this->resolver->resolve($dc, ['title' => 'title']);
+
+        self::assertInstanceOf(ContentView::class, $content);
+        self::assertIsArray($content->getContent());
+        self::assertArrayNotHasKey('documents', $content->getContent());
+    }
+
     public function testDocumentsInTheDetailsDataAreNotResolved(): void
     {
         $dc = $this->makeDimensionContent(['documents' => ['ids' => [5]]]);

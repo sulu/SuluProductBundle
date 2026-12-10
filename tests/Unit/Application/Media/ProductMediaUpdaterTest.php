@@ -19,8 +19,8 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
+use Sulu\Bundle\MediaBundle\Media\Exception\MediaNotFoundException;
 use Sulu\Product\Application\Media\ProductMediaUpdater;
-use Sulu\Product\Domain\Exception\ProductMediaNotFoundException;
 use Sulu\Product\Domain\Model\Product;
 use Webmozart\Assert\InvalidArgumentException;
 
@@ -68,9 +68,9 @@ class ProductMediaUpdaterTest extends TestCase
 
         try {
             $updater->update($product, [1, 99]);
-            $this->fail('Expected a ProductMediaNotFoundException.');
-        } catch (ProductMediaNotFoundException $exception) {
-            $this->assertSame(99, $exception->getMediaId());
+            $this->fail('Expected a MediaNotFoundException.');
+        } catch (MediaNotFoundException $exception) {
+            $this->assertStringContainsString('99', $exception->getMessage());
         }
 
         $this->assertSame([1], $product->getMediaIds());

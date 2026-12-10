@@ -342,11 +342,7 @@ class ProductAdmin extends Admin
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
         );
 
-        $viewCollection->add(
-            $this->createDocumentsListView(static::VARIANT_EDIT_TABS_VIEW)
-                // the surrounding resource tabs read it to load the variant while this tab is open
-                ->setOption('routerAttributesToFormRequest', ['productId' => 'parentId']),
-        );
+        $viewCollection->add($this->createDocumentsListView(static::VARIANT_EDIT_TABS_VIEW));
 
         $this->addVariantInsightsViews($viewCollection);
     }

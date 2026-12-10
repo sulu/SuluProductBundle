@@ -20,7 +20,6 @@ use Sulu\Product\Application\Mapper\ProductMediaMapper;
 use Sulu\Product\Application\Media\ProductMediaUpdater;
 use Sulu\Product\Application\Message\ModifyProductMediasMessage;
 use Sulu\Product\Application\MessageHandler\ModifyProductMediasMessageHandler;
-use Sulu\Product\Domain\Exception\ProductMediaNotFoundException;
 use Sulu\Product\UserInterface\Controller\Admin\ProductController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductMediaController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductVariantController;
@@ -31,7 +30,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 #[CoversClass(ProductVariantController::class)]
 #[CoversClass(ModifyProductMediasMessageHandler::class)]
 #[CoversClass(ModifyProductMediasMessage::class)]
-#[CoversClass(ProductMediaNotFoundException::class)]
 #[CoversClass(ProductMediaUpdater::class)]
 #[CoversClass(ProductMediaMapper::class)]
 final class ProductDocumentsTest extends SuluTestCase
@@ -220,27 +218,42 @@ final class ProductDocumentsTest extends SuluTestCase
         $this->assertSame(404, $this->client->getResponse()->getStatusCode());
     }
 
-    public function testAVariantPatchRefusesWhatIsNotAVariantOrAList(): void
+    public function testAVariantPatchTakesTheSameListAsAProduct(): void
     {
-        $product = $this->createProduct();
         $parent = $this->createProduct('product_with_variants');
         $variant = $this->createVariant($parent);
-        $media = $this->createMediaId();
-
-        $this->client->request('PATCH', '/admin/api/products/-/variants/' . $product . '.json', [], [], [], \json_encode(['medias' => [$media]]) ?: null);
-        $this->assertSame(404, $this->client->getResponse()->getStatusCode());
-
-        $this->client->request('PATCH', '/admin/api/products/-/variants/01234567-0123-7123-8123-0123456789ab.json', [], [], [], \json_encode(['medias' => []]) ?: null);
-        $this->assertSame(404, $this->client->getResponse()->getStatusCode());
-
-        $this->client->request('PATCH', '/admin/api/products/-/variants/' . $variant . '.json', [], [], [], \json_encode(['medias' => 'one']) ?: null);
-        $this->assertSame(400, $this->client->getResponse()->getStatusCode());
-
-        $this->client->request('PATCH', '/admin/api/products/-/variants/' . $variant . '.json', [], [], [], \json_encode(['medias' => ['one']]) ?: null);
-        $this->assertSame(400, $this->client->getResponse()->getStatusCode());
 
         $this->client->request('PATCH', '/admin/api/products/-/variants/' . $variant . '.json', [], [], [], \json_encode(['medias' => [999999]]) ?: null);
         $this->assertSame(404, $this->client->getResponse()->getStatusCode());
+
+        $this->client->request('PATCH', '/admin/api/products/-/variants/' . $variant . '.json', [], [], [], \json_encode(['medias' => ['one']]) ?: null);
+        $this->assertSame(400, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testPatchingWithoutMediasIsABadRequestAndKeepsTheDocuments(): void
+    {
+        $id = $this->createProduct();
+        $media = $this->createMediaId();
+        $this->patch($id, [$media]);
+
+        $this->client->request('PATCH', '/admin/api/products/' . $id . '.json', [], [], [], \json_encode(['title' => 'Other']) ?: null);
+
+        $this->assertSame(400, $this->client->getResponse()->getStatusCode());
+        $this->assertSame([$media], $this->getProduct($id)['medias']);
+    }
+
+    public function testALocaleWithoutContentStillCarriesTheDocuments(): void
+    {
+        $id = $this->createProduct();
+        $media = $this->createMediaId();
+        $this->patch($id, [$media]);
+
+        $this->client->request('GET', '/admin/api/products/' . $id . '.json?locale=de');
+
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $data = \json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertIsArray($data);
+        $this->assertSame([$media], $data['medias']);
     }
 
     private function createMediaId(): int

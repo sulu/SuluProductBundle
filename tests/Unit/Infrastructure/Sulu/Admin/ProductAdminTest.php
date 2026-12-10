@@ -322,7 +322,6 @@ class ProductAdminTest extends TestCase
         $this->assertSame(ListViewBuilder::TYPE, $view->getType());
         $this->assertSame('product_media', $view->getOption('resourceKey'));
         $this->assertSame(['id' => 'contactId'], $view->getOption('routerAttributesToListRequest'));
-        $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormRequest'));
         $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getParent());
     }
 
