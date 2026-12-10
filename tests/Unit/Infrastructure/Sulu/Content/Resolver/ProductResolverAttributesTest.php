@@ -65,13 +65,13 @@ class ProductResolverAttributesTest extends ProductResolverTestCase
     {
         $content = $this->createContent();
         $range = $this->createAttribute('range');
-        $range->setType('range');
+        $range->setType('number_range');
         foreach (['from' => 1.5, 'to' => 4.0] as $valueKey => $number) {
             $row = new ProductAttributeValue($content, $range, 'range', valueKey: $valueKey);
             $row->setNumber($number);
             $content->addAttribute($row);
         }
-        $attributes = $this->resolveAttributes($content, $this->attributeResolver(['range' => ['from' => 'number', 'to' => 'number']]));
+        $attributes = $this->resolveAttributes($content, $this->attributeResolver(['number_range' => ['from' => 'number', 'to' => 'number']]));
 
         self::assertSame(['range'], \array_keys($attributes));
         self::assertSame(['from' => 1.5, 'to' => 4.0], $attributes['range']['value']);
@@ -110,12 +110,12 @@ class ProductResolverAttributesTest extends ProductResolverTestCase
     {
         $content = $this->createContent();
         $range = $this->createAttribute('range');
-        $range->setType('range');
+        $range->setType('number_range');
         $row = new ProductAttributeValue($content, $range, 'range', valueKey: 'middle');
         $row->setNumber(2.0);
         $content->addAttribute($row);
 
-        $attributes = $this->resolveAttributes($content, $this->attributeResolver(['range' => ['from' => 'number', 'to' => 'number']]));
+        $attributes = $this->resolveAttributes($content, $this->attributeResolver(['number_range' => ['from' => 'number', 'to' => 'number']]));
 
         self::assertNull($attributes['range']['value']);
     }
@@ -261,7 +261,7 @@ class ProductResolverAttributesTest extends ProductResolverTestCase
     {
         $attribute = new Attribute(new AttributeGroup());
         $attribute->setKey($key);
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
         return $attribute;
     }

@@ -61,7 +61,7 @@ class AttributeRepositoryTest extends TestCase
 
         $this->assertSame($queryBuilder, $repository->createQueryBuilder([
             'key' => 'length',
-            'type' => 'text',
+            'type' => 'text_single_line',
         ]));
     }
 }

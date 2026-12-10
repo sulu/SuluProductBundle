@@ -91,7 +91,7 @@ class ProductAttributeTwigExtensionTest extends TestCase
     {
         $attribute = new Attribute($group);
         $attribute->setKey($key);
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $attribute->setPosition($position);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'de', $name));
 
@@ -134,7 +134,7 @@ class ProductAttributeTwigExtensionTest extends TestCase
             $group->setCreated(new \DateTimeImmutable('2026-01-01'));
             $attribute = new Attribute($group);
             $attribute->setKey($key);
-            $attribute->setType(AttributeInterface::TYPE_TEXT);
+            $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
 
             $value = new ProductAttributeValue($content, $attribute, $key);
             $value->setText($text);
@@ -202,7 +202,7 @@ class ProductAttributeTwigExtensionTest extends TestCase
 
         self::assertSame('weight', $weight['key']);
         self::assertSame('Gewicht', $weight['label']);
-        self::assertSame(AttributeInterface::TYPE_TEXT, $weight['type']);
+        self::assertSame(AttributeInterface::TYPE_TEXT_SINGLE_LINE, $weight['type']);
         self::assertSame(1, $weight['position']);
         self::assertSame(['key' => '0198c3e2-0000-7000-8000-000000000007', 'label' => 'Mechanische Daten'], $weight['group']);
     }
@@ -236,7 +236,7 @@ class ProductAttributeTwigExtensionTest extends TestCase
     {
         $content = $this->createContent();
         $attribute = $this->createAttribute('colour', 'Farbe', $this->createGroup('0198c3e2-0000-7000-8000-000000000001', 'Eins'), 1);
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
 
         $option = new AttributeOption($attribute, 'black');
         $attribute->addOption($option);
@@ -254,7 +254,7 @@ class ProductAttributeTwigExtensionTest extends TestCase
     {
         $content = $this->createContent();
         $attribute = $this->createAttribute('colours', 'Farben', $this->createGroup('0198c3e2-0000-7000-8000-000000000001', 'Eins'), 1);
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
 
         foreach (['red' => 'Rot', 'blue' => 'Blau'] as $optionKey => $name) {
             $option = new AttributeOption($attribute, $optionKey);
@@ -266,14 +266,14 @@ class ProductAttributeTwigExtensionTest extends TestCase
         $colours = $this->attributesOf($content)['colours'];
         self::assertSame(['red', 'blue'], $colours['value']);
         self::assertSame('Rot, Blau', $colours['formattedValue']);
-        self::assertSame(AttributeInterface::TYPE_MULTI_OPTIONS, $colours['type']);
+        self::assertSame(AttributeInterface::TYPE_OPTION_MULTI, $colours['type']);
     }
 
     public function testMultiOptionsWithoutASelectionIsDropped(): void
     {
         $content = $this->createContent();
         $attribute = $this->createAttribute('colours', 'Farben', $this->createGroup('0198c3e2-0000-7000-8000-000000000001', 'Eins'), 1);
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
         $attribute->addOption(new AttributeOption($attribute, 'red'));
 
         // the row of a deleted option has no option
@@ -286,7 +286,7 @@ class ProductAttributeTwigExtensionTest extends TestCase
     {
         $content = $this->createContent();
         $attribute = $this->createAttribute('colour', 'Farbe', $this->createGroup('0198c3e2-0000-7000-8000-000000000001', 'Eins'), 1);
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $attribute->setConfig(['displayFormat' => 'ca. %value%']);
 
         $option = new AttributeOption($attribute, 'black');
@@ -490,7 +490,7 @@ class ProductAttributeTwigExtensionTest extends TestCase
     {
         $content = $this->createContent('en');
         $attribute = $this->createAttribute('colour', 'Farbe', $this->createGroup('0198c3e2-0000-7000-8000-000000000001', 'Eins'), 1);
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
 
         $option = new AttributeOption($attribute, 'black');
         $attribute->addOption($option);

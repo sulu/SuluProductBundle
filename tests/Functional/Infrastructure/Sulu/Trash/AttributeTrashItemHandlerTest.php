@@ -57,7 +57,7 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
             'key' => 'color',
             'name' => 'Color',
             'description' => 'The color',
-            'type' => 'options',
+            'type' => 'option_single',
             'group' => $groupId,
             'localized' => true,
             'filterable' => true,
@@ -68,7 +68,7 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
         $this->requestJson('PUT', '/admin/api/attributes/' . $attributeId . '.json?locale=de', [
             'key' => 'color',
             'name' => 'Farbe',
-            'type' => 'options',
+            'type' => 'option_single',
             'group' => $groupId,
             'options' => [
                 ['id' => $attribute['options'][0]['id'], 'key' => 'red', 'name' => 'Rot'],
@@ -114,7 +114,7 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
         /** @var array{key: string, type: string, config: array<string, mixed>, externalIdentifier: string|null, name: string, description: string|null, group: string, localized: bool, filterable: bool, options: list<array{id: string, key: string, name: string}>} $data */
         $data = $this->requestJson('GET', '/admin/api/attributes/' . $attributeId . '.json?locale=de');
         $this->assertSame('color', $data['key']);
-        $this->assertSame('options', $data['type']);
+        $this->assertSame('option_single', $data['type']);
         $this->assertSame(['source' => 'erp'], $data['config']);
         $this->assertSame('erp-1', $data['externalIdentifier']);
         $this->assertSame('Farbe', $data['name']);
@@ -150,12 +150,12 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
     {
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $attributeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
 
         $this->client->request('DELETE', '/admin/api/attributes/' . $attributeId . '.json');
         $this->requestJson('POST', '/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Colour', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Colour', 'type' => 'text_single_line', 'group' => $groupId,
         ], 201);
 
         $error = $this->restoreTrashItem($this->findTrashItemId(AttributeInterface::RESOURCE_KEY, $attributeId), 409);
@@ -166,7 +166,7 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
     {
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $attributeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
 
         $this->client->request('DELETE', '/admin/api/attributes/' . $attributeId . '.json');
@@ -180,10 +180,10 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
     {
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $colorId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
         $sizeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'size', 'name' => 'Size', 'type' => 'text', 'group' => $groupId,
+            'key' => 'size', 'name' => 'Size', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
         $colorPosition = $this->requestJson('GET', '/admin/api/attributes/' . $colorId . '.json?locale=en')['position'];
         $sizePosition = $this->requestJson('GET', '/admin/api/attributes/' . $sizeId . '.json?locale=en')['position'];
@@ -202,7 +202,7 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
     {
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $attributeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
         $familyId = $this->postForId('/admin/api/product-families.json?locale=en', [
             'key' => 'apparel',
@@ -235,7 +235,7 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
     {
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $attributeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
         $familyId = $this->postForId('/admin/api/product-families.json?locale=en', [
             'key' => 'apparel',
@@ -265,10 +265,10 @@ class AttributeTrashItemHandlerTest extends SuluTestCase
         $groupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Physical']);
         $otherGroupId = $this->postForId('/admin/api/attribute-groups.json?locale=en', ['name' => 'Technical']);
         $voltageId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'voltage', 'name' => 'Voltage', 'type' => 'text', 'group' => $otherGroupId,
+            'key' => 'voltage', 'name' => 'Voltage', 'type' => 'text_single_line', 'group' => $otherGroupId,
         ]);
         $attributeId = $this->postForId('/admin/api/attributes.json?locale=en', [
-            'key' => 'color', 'name' => 'Color', 'type' => 'text', 'group' => $groupId,
+            'key' => 'color', 'name' => 'Color', 'type' => 'text_single_line', 'group' => $groupId,
         ]);
 
         $this->client->request('DELETE', '/admin/api/attributes/' . $attributeId . '.json');

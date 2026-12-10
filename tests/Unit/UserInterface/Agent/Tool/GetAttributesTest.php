@@ -53,7 +53,7 @@ class GetAttributesTest extends TestCase
 
         $attribute = new Attribute($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $attribute->setPosition(0);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', 'Color'));
 
@@ -68,7 +68,7 @@ class GetAttributesTest extends TestCase
         $this->assertSame([[
             'key' => 'color',
             'name' => 'Color',
-            'type' => AttributeInterface::TYPE_TEXT,
+            'type' => AttributeInterface::TYPE_TEXT_SINGLE_LINE,
             'group' => 'General',
             'unit' => null,
             'options' => [],
@@ -82,7 +82,7 @@ class GetAttributesTest extends TestCase
 
         $attribute = new Attribute($group);
         $attribute->setKey('size');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $attribute->setPosition(0);
 
         $this->attributeRepository->findBy(Argument::cetera())->willReturn([$attribute]);
@@ -118,7 +118,7 @@ class GetAttributesTest extends TestCase
 
         $attribute = new Attribute($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $attribute->setPosition(0);
 
         $translatedOption = new AttributeOption($attribute, 'red');
@@ -145,7 +145,7 @@ class GetAttributesTest extends TestCase
 
         $attribute = new Attribute($group);
         $attribute->setKey('colours');
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
         $attribute->setPosition(0);
 
         $translatedOption = new AttributeOption($attribute, 'red');
@@ -157,7 +157,7 @@ class GetAttributesTest extends TestCase
 
         $result = ($this->getAttributes)('en');
 
-        $this->assertSame(AttributeInterface::TYPE_MULTI_OPTIONS, $result[0]['type']);
+        $this->assertSame(AttributeInterface::TYPE_OPTION_MULTI, $result[0]['type']);
         $this->assertSame([
             ['key' => 'red', 'label' => 'Red'],
             ['key' => 'blue', 'label' => 'blue'],
@@ -176,12 +176,12 @@ class GetAttributesTest extends TestCase
 
         $second = new Attribute($groupA);
         $second->setKey('second');
-        $second->setType(AttributeInterface::TYPE_TEXT);
+        $second->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $second->setPosition(0);
 
         $first = new Attribute($groupB);
         $first->setKey('first');
-        $first->setType(AttributeInterface::TYPE_TEXT);
+        $first->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $first->setPosition(0);
 
         $this->attributeRepository->findBy(Argument::cetera())->willReturn([$second, $first]);

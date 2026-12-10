@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Sulu\Product\Application\AttributeType\AttributeTypeRegistry;
 use Sulu\Product\Application\AttributeType\NumberAttributeType;
-use Sulu\Product\Application\AttributeType\TextAttributeType;
+use Sulu\Product\Application\AttributeType\TextSingleLineAttributeType;
 use Sulu\Product\Domain\Model\AttributeInterface;
 use Sulu\Product\Tests\Unit\Support\AttributeTypes;
 
@@ -26,7 +26,7 @@ class AttributeTypeRegistryTest extends TestCase
 {
     private function registry(): AttributeTypeRegistry
     {
-        return new AttributeTypeRegistry([AttributeTypes::number(), new TextAttributeType(AttributeTypes::displayFormatter())]);
+        return new AttributeTypeRegistry([AttributeTypes::number(), new TextSingleLineAttributeType(AttributeTypes::displayFormatter())]);
     }
 
     public function testGetReturnsTypeByKey(): void
@@ -36,7 +36,7 @@ class AttributeTypeRegistryTest extends TestCase
 
     public function testHas(): void
     {
-        self::assertTrue($this->registry()->has(AttributeInterface::TYPE_TEXT));
+        self::assertTrue($this->registry()->has(AttributeInterface::TYPE_TEXT_SINGLE_LINE));
         self::assertFalse($this->registry()->has('unknown'));
     }
 

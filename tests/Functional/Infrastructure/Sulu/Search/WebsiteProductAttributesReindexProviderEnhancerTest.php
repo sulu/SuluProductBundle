@@ -47,8 +47,8 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
         // `note` is localized and `weight`/`colour` are not, so values land on both the localized
         // and the unlocalized dimension content row.
         $weightId = $this->createAttribute('weight', 'Weight', AttributeInterface::TYPE_NUMBER, false);
-        $colourId = $this->createAttribute('colour', 'Colour', AttributeInterface::TYPE_OPTIONS, false, ['red' => 'Red', 'blue' => 'Blue']);
-        $noteId = $this->createAttribute('note', 'Note', AttributeInterface::TYPE_TEXT, true);
+        $colourId = $this->createAttribute('colour', 'Colour', AttributeInterface::TYPE_OPTION_SINGLE, false, ['red' => 'Red', 'blue' => 'Blue']);
+        $noteId = $this->createAttribute('note', 'Note', AttributeInterface::TYPE_TEXT_SINGLE_LINE, true);
 
         $familyId = $this->createProductFamily([
             $weightId => [],
@@ -96,7 +96,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
         $weightId = $this->createAttribute('weight', 'Weight', AttributeInterface::TYPE_NUMBER, false);
         $resistanceId = $this->createAttribute('resistance', 'Resistance', AttributeInterface::TYPE_NUMBER, false, [], ['unit' => 'OHM']);
         $sinceId = $this->createAttribute('since', 'Since', AttributeInterface::TYPE_DATE, false);
-        $noteId = $this->createAttribute('note', 'Note', AttributeInterface::TYPE_TEXT, true);
+        $noteId = $this->createAttribute('note', 'Note', AttributeInterface::TYPE_TEXT_SINGLE_LINE, true);
 
         $familyId = $this->createProductFamily([
             $weightId => [],
@@ -147,7 +147,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
         self::purgeDatabase();
 
         $weightId = $this->createAttribute('weight', 'Weight', AttributeInterface::TYPE_NUMBER, false, [], [], false);
-        $colourId = $this->createAttribute('colour', 'Colour', AttributeInterface::TYPE_OPTIONS, false, ['red' => 'Red'], [], false);
+        $colourId = $this->createAttribute('colour', 'Colour', AttributeInterface::TYPE_OPTION_SINGLE, false, ['red' => 'Red'], [], false);
         $familyId = $this->createProductFamily([$weightId => [], $colourId => []]);
         $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
         $this->putAttributes($productId, [$weightId => 2.5, $colourId => 'red']);
@@ -170,7 +170,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $coloursId = $this->createAttribute('colours', 'Colours', AttributeInterface::TYPE_MULTI_OPTIONS, false, ['red' => 'Red', 'blue' => 'Blue', 'green' => 'Green']);
+        $coloursId = $this->createAttribute('colours', 'Colours', AttributeInterface::TYPE_OPTION_MULTI, false, ['red' => 'Red', 'blue' => 'Blue', 'green' => 'Green']);
         $familyId = $this->createProductFamily([$coloursId => []]);
         $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
         $otherId = $this->createProduct($familyId, 'Wire', ProductInterface::TYPE_PRODUCT);
@@ -206,7 +206,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $coloursId = $this->createAttribute('colours', 'Colours', AttributeInterface::TYPE_MULTI_OPTIONS, false, ['red' => 'Red', 'blue' => 'Blue'], [], false);
+        $coloursId = $this->createAttribute('colours', 'Colours', AttributeInterface::TYPE_OPTION_MULTI, false, ['red' => 'Red', 'blue' => 'Blue'], [], false);
         $familyId = $this->createProductFamily([$coloursId => []]);
         $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
         $this->putAttributes($productId, [$coloursId => ['blue']]);
@@ -227,7 +227,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
     {
         self::purgeDatabase();
 
-        $coloursId = $this->createAttribute('colours', 'Colours', AttributeInterface::TYPE_MULTI_OPTIONS, false, ['red' => 'Red', 'blue' => 'Blue']);
+        $coloursId = $this->createAttribute('colours', 'Colours', AttributeInterface::TYPE_OPTION_MULTI, false, ['red' => 'Red', 'blue' => 'Blue']);
         $familyId = $this->createProductFamily([$coloursId => []]);
         $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
         $this->putAttributes($productId, [$coloursId => ['red', 'blue']]);
@@ -260,12 +260,35 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
         $this->assertContains('Colours: Red', $document['content']);
     }
 
-    public function testARangeIsOnlySearchable(): void
+    public function testAFilterableRangeAddsItsBoundsToTheFilterField(): void
     {
         self::purgeDatabase();
 
-        $temperatureId = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_RANGE, false, [], ['unit' => 'CELSIUS']);
-        $lengthId = $this->createAttribute('length', 'Length', AttributeInterface::TYPE_RANGE, false);
+        $temperatureId = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE, false, [], ['unit' => 'CELSIUS']);
+        $lengthId = $this->createAttribute('length', 'Length', AttributeInterface::TYPE_NUMBER_RANGE, false, [], ['min' => 0, 'max' => 100]);
+        $familyId = $this->createProductFamily([$temperatureId => [], $lengthId => []]);
+        $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
+        $this->putAttributes($productId, [$temperatureId => ['from' => -20, 'to' => 60], $lengthId => ['from' => 1.5]]);
+        $this->publish($productId);
+
+        /** @var EngineInterface $engine */
+        $engine = self::getContainer()->get('cmsig_seal.engine.default');
+
+        $document = $engine->getDocument('website', 'products__' . $productId . '__en');
+        $product = $document['product'];
+        $this->assertIsArray($product);
+        $this->assertEquals(['temperature' => [-20.0, 60.0], 'length' => [1.5, 100.0]], $product['attributes_numeric_values']);
+        $this->assertIsArray($document['content']);
+        $this->assertContains('Temperature: -20 – 60 °C', $document['content']);
+        $this->assertContains('Length: ≥ 1.5', $document['content'], 'The content keeps the open side.');
+    }
+
+    public function testANonFilterableRangeIsOnlySearchable(): void
+    {
+        self::purgeDatabase();
+
+        $temperatureId = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE, false, [], ['unit' => 'CELSIUS'], false);
+        $lengthId = $this->createAttribute('length', 'Length', AttributeInterface::TYPE_NUMBER_RANGE, false, [], [], false);
         $familyId = $this->createProductFamily([$temperatureId => [], $lengthId => []]);
         $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
         $this->putAttributes($productId, [$temperatureId => ['from' => -20, 'to' => 60], $lengthId => ['from' => 1.5]]);
@@ -374,7 +397,7 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
         $attribute->setType($type);
         $attribute->setLocalized($localized);
         $attribute->setConfig($config);
-        $attribute->setFilterable($filterable && AttributeInterface::TYPE_TEXT !== $type);
+        $attribute->setFilterable($filterable && AttributeInterface::TYPE_TEXT_SINGLE_LINE !== $type);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', $name));
         foreach ($options as $optionKey => $optionName) {
             $option = new AttributeOption($attribute, $optionKey);

@@ -18,7 +18,7 @@ publishing and deleting follow their own permissions and flags, so try them when
 ## Creating a product
 
 1. **Discover the vocabulary first.** `sulu_attribute_list` gives every attribute with its `id`,
-   `type` and, for `options` attributes, its allowed option keys. `sulu_product_family_list` gives
+   `type` and, for `option_single` and `option_multi` attributes, their allowed option keys. `sulu_product_family_list` gives
    each family's UUID plus, per attribute, `required` and `mode` (`shared`, `variant_specific` or `overridable`).
 2. **Create the product.** `sulu_product_create` takes the family UUID as `productFamily`. Pass
    values as `attributes={"<colour uuid>": "red", "<width uuid>": 42}`. Every attribute the family marks `required` (and

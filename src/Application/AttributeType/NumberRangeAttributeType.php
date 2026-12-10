@@ -20,7 +20,7 @@ use Sulu\Product\Domain\Model\AttributeInterface;
 /**
  * The attribute's min, max and step apply to both the "from" and the "to" field.
  */
-final class RangeAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
+final class NumberRangeAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
 {
     public function __construct(
         private readonly NumberAttributeType $numberAttributeType,
@@ -30,7 +30,7 @@ final class RangeAttributeType implements AttributeTypeInterface, FormattableAtt
 
     public function getKey(): string
     {
-        return AttributeInterface::TYPE_RANGE;
+        return AttributeInterface::TYPE_NUMBER_RANGE;
     }
 
     public function configureForm(FormMetadata $form, AttributeInterface $attribute, string $locale): void

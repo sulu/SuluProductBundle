@@ -452,7 +452,7 @@ class ProductFamilyRepositoryTest extends SuluTestCase
 
         $attribute = $this->attributeRepository->createNew($group);
         $attribute->setKey($key);
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $attribute->setDefaultLocale('de');
         $attribute->addTranslation(new AttributeTranslation($attribute, 'de', 'Farbe'));
 

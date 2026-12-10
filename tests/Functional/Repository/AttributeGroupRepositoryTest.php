@@ -248,7 +248,7 @@ class AttributeGroupRepositoryTest extends SuluTestCase
         foreach (['count-attr-a', 'count-attr-b'] as $key) {
             $attribute = $this->attributeRepository->createNew($group);
             $attribute->setKey($key);
-            $attribute->setType(AttributeInterface::TYPE_TEXT);
+            $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
             $this->attributeRepository->add($attribute);
         }
 

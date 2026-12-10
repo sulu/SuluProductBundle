@@ -211,7 +211,7 @@ class ProductControllerTest extends SuluTestCase
 
         $attribute = $attributeRepository->createNew($group);
         $attribute->setKey('description');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', 'Description'));
         $attributeRepository->add($attribute);
 
@@ -236,7 +236,7 @@ class ProductControllerTest extends SuluTestCase
 
         $attribute = $attributeRepository->createNew($group);
         $attribute->setKey('temperature');
-        $attribute->setType(AttributeInterface::TYPE_RANGE);
+        $attribute->setType(AttributeInterface::TYPE_NUMBER_RANGE);
         $attribute->setConfig(['unit' => 'CELSIUS', 'min' => -50, 'max' => 150]);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', 'Temperature'));
         $attributeRepository->add($attribute);
@@ -262,7 +262,7 @@ class ProductControllerTest extends SuluTestCase
 
         $attribute = $attributeRepository->createNew($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', 'Color'));
         foreach (['red' => 'Red', 'blue' => 'Blue'] as $key => $name) {
             $option = new AttributeOption($attribute, $key);
@@ -295,7 +295,7 @@ class ProductControllerTest extends SuluTestCase
 
         $attribute = $attributeRepository->createNew($group);
         $attribute->setKey($key);
-        $attribute->setType(AttributeInterface::TYPE_MULTI_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_MULTI);
         $attribute->addTranslation(new AttributeTranslation($attribute, 'en', 'Colours'));
         foreach ($options as $optionKey => $name) {
             $option = new AttributeOption($attribute, $optionKey);

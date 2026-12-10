@@ -25,7 +25,7 @@ class CreateAttributeMessageTest extends TestCase
         $data = [
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'group' => 'group-uuid',
         ];
@@ -44,7 +44,7 @@ class CreateAttributeMessageTest extends TestCase
         $message = new CreateAttributeMessage([
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'options',
+            'type' => 'option_single',
             'name' => 'Color',
             'description' => 'Product color',
             'options' => $options,
@@ -53,7 +53,7 @@ class CreateAttributeMessageTest extends TestCase
 
         $this->assertSame('en', $message->getLocale());
         $this->assertSame('color', $message->getKey());
-        $this->assertSame('options', $message->getType());
+        $this->assertSame('option_single', $message->getType());
         $this->assertSame('Color', $message->getName());
         $this->assertSame('Product color', $message->getDescription());
         $this->assertSame($options, $message->getOptions());
@@ -64,7 +64,7 @@ class CreateAttributeMessageTest extends TestCase
         $message = new CreateAttributeMessage([
             'locale' => 'en',
             'key' => 'color',
-            'type' => 'text',
+            'type' => 'text_single_line',
             'name' => 'Color',
             'group' => 'group-uuid',
         ]);

@@ -18,11 +18,11 @@ use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\OptionMetadata;
 use Sulu\Product\Domain\Model\AttributeInterface;
 
-final class OptionsAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
+final class OptionSingleAttributeType implements AttributeTypeInterface, FormattableAttributeTypeInterface
 {
     public function getKey(): string
     {
-        return AttributeInterface::TYPE_OPTIONS;
+        return AttributeInterface::TYPE_OPTION_SINGLE;
     }
 
     public function configureForm(FormMetadata $form, AttributeInterface $attribute, string $locale): void

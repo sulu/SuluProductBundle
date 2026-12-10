@@ -50,9 +50,9 @@ class AttributeValueConverterTest extends TestCase
     private const FRAGMENTS = [
         AttributeInterface::TYPE_NUMBER => ['value' => 'number'],
         AttributeInterface::TYPE_DATE => ['value' => 'date'],
-        AttributeInterface::TYPE_TEXT => ['value' => 'text_line'],
-        AttributeInterface::TYPE_TEXT_AREA => ['value' => 'text_area'],
-        AttributeInterface::TYPE_OPTIONS => ['value' => 'single_select'],
+        AttributeInterface::TYPE_TEXT_SINGLE_LINE => ['value' => 'text_line'],
+        AttributeInterface::TYPE_TEXT_MULTI_LINE => ['value' => 'text_area'],
+        AttributeInterface::TYPE_OPTION_SINGLE => ['value' => 'single_select'],
         AttributeInterface::TYPE_BOOLEAN => ['value' => 'single_select'],
         self::MULTI_SELECT => ['value' => 'select'],
         self::DIMENSIONS => ['width' => 'number', 'height' => 'number'],
@@ -110,11 +110,11 @@ class AttributeValueConverterTest extends TestCase
     {
         $loader = $this->prophesize(FormMetadataLoaderInterface::class);
         $loader->getMetadata('product_attribute_number', 'en', [])->willReturn($this->fragment(['value' => 'number']))->shouldBeCalledOnce();
-        $loader->getMetadata('product_attribute_text', 'en', [])->willReturn($this->fragment(['value' => 'text_line']))->shouldBeCalledOnce();
+        $loader->getMetadata('product_attribute_text_single_line', 'en', [])->willReturn($this->fragment(['value' => 'text_line']))->shouldBeCalledOnce();
         $loader->getMetadata('product_attribute_missing', 'en', [])->willReturn(null)->shouldBeCalledOnce();
         $converter = new AttributeValueConverter($loader->reveal());
 
-        foreach ([AttributeInterface::TYPE_NUMBER, AttributeInterface::TYPE_NUMBER, AttributeInterface::TYPE_TEXT, 'missing', 'missing'] as $type) {
+        foreach ([AttributeInterface::TYPE_NUMBER, AttributeInterface::TYPE_NUMBER, AttributeInterface::TYPE_TEXT_SINGLE_LINE, 'missing', 'missing'] as $type) {
             $converter->getFields($this->attribute($type));
         }
 
@@ -134,12 +134,12 @@ class AttributeValueConverterTest extends TestCase
         yield 'number without a value' => [AttributeInterface::TYPE_NUMBER, [], null];
         yield 'date' => [AttributeInterface::TYPE_DATE, ['number' => $timestamp], '2024-02-29'];
         yield 'date without a value' => [AttributeInterface::TYPE_DATE, [], null];
-        yield 'text' => [AttributeInterface::TYPE_TEXT, ['text' => 'hello'], 'hello'];
-        yield 'text without a value' => [AttributeInterface::TYPE_TEXT, [], null];
-        yield 'text area keeps its line breaks' => [AttributeInterface::TYPE_TEXT_AREA, ['text' => "one\ntwo"], "one\ntwo"];
-        yield 'text area without a value' => [AttributeInterface::TYPE_TEXT_AREA, [], null];
-        yield 'option' => [AttributeInterface::TYPE_OPTIONS, ['option' => 'red'], 'red'];
-        yield 'option without a value' => [AttributeInterface::TYPE_OPTIONS, [], null];
+        yield 'text' => [AttributeInterface::TYPE_TEXT_SINGLE_LINE, ['text' => 'hello'], 'hello'];
+        yield 'text without a value' => [AttributeInterface::TYPE_TEXT_SINGLE_LINE, [], null];
+        yield 'text area keeps its line breaks' => [AttributeInterface::TYPE_TEXT_MULTI_LINE, ['text' => "one\ntwo"], "one\ntwo"];
+        yield 'text area without a value' => [AttributeInterface::TYPE_TEXT_MULTI_LINE, [], null];
+        yield 'option' => [AttributeInterface::TYPE_OPTION_SINGLE, ['option' => 'red'], 'red'];
+        yield 'option without a value' => [AttributeInterface::TYPE_OPTION_SINGLE, [], null];
         yield 'boolean true' => [AttributeInterface::TYPE_BOOLEAN, ['number' => 1.0], 'true'];
         yield 'boolean false' => [AttributeInterface::TYPE_BOOLEAN, ['number' => 0.0], 'false'];
         yield 'boolean without a value' => [AttributeInterface::TYPE_BOOLEAN, [], null];
@@ -329,10 +329,10 @@ class AttributeValueConverterTest extends TestCase
         yield 'number zero is a value' => [AttributeInterface::TYPE_NUMBER, 0, ['value' => self::columns(number: 0.0)]];
         yield 'number numeric string' => [AttributeInterface::TYPE_NUMBER, '42.5', ['value' => self::columns(number: 42.5)]];
         yield 'date' => [AttributeInterface::TYPE_DATE, '2024-02-29', ['value' => self::columns(number: $timestamp)]];
-        yield 'text' => [AttributeInterface::TYPE_TEXT, 'hello', ['value' => self::columns(text: 'hello')]];
-        yield 'text zero is a value' => [AttributeInterface::TYPE_TEXT, '0', ['value' => self::columns(text: '0')]];
-        yield 'text area' => [AttributeInterface::TYPE_TEXT_AREA, "one\ntwo", ['value' => self::columns(text: "one\ntwo")]];
-        yield 'option' => [AttributeInterface::TYPE_OPTIONS, 'green', ['value' => self::columns(option: 'green')]];
+        yield 'text' => [AttributeInterface::TYPE_TEXT_SINGLE_LINE, 'hello', ['value' => self::columns(text: 'hello')]];
+        yield 'text zero is a value' => [AttributeInterface::TYPE_TEXT_SINGLE_LINE, '0', ['value' => self::columns(text: '0')]];
+        yield 'text area' => [AttributeInterface::TYPE_TEXT_MULTI_LINE, "one\ntwo", ['value' => self::columns(text: "one\ntwo")]];
+        yield 'option' => [AttributeInterface::TYPE_OPTION_SINGLE, 'green', ['value' => self::columns(option: 'green')]];
         yield 'boolean string true' => [AttributeInterface::TYPE_BOOLEAN, 'true', ['value' => self::columns(number: 1.0)]];
         yield 'boolean string false' => [AttributeInterface::TYPE_BOOLEAN, 'false', ['value' => self::columns(number: 0.0)]];
         yield 'boolean true' => [AttributeInterface::TYPE_BOOLEAN, true, ['value' => self::columns(number: 1.0)]];
@@ -360,7 +360,7 @@ class AttributeValueConverterTest extends TestCase
 
     public function testWriteOptionReturnsTheOptionOfTheAttribute(): void
     {
-        $attribute = $this->attribute(AttributeInterface::TYPE_OPTIONS);
+        $attribute = $this->attribute(AttributeInterface::TYPE_OPTION_SINGLE);
 
         $rows = $this->converter()->denormalize($attribute, 'red');
 
@@ -375,8 +375,8 @@ class AttributeValueConverterTest extends TestCase
         foreach ([
             AttributeInterface::TYPE_NUMBER,
             AttributeInterface::TYPE_DATE,
-            AttributeInterface::TYPE_TEXT,
-            AttributeInterface::TYPE_OPTIONS,
+            AttributeInterface::TYPE_TEXT_SINGLE_LINE,
+            AttributeInterface::TYPE_OPTION_SINGLE,
             AttributeInterface::TYPE_BOOLEAN,
             self::MULTI_SELECT,
             self::DIMENSIONS,
@@ -410,11 +410,11 @@ class AttributeValueConverterTest extends TestCase
         yield 'date not a leap day' => [AttributeInterface::TYPE_DATE, '2023-02-29'];
         yield 'date with time' => [AttributeInterface::TYPE_DATE, '2024-02-29 12:00:00'];
         yield 'date not a string' => [AttributeInterface::TYPE_DATE, 1709164800];
-        yield 'text int' => [AttributeInterface::TYPE_TEXT, 123];
-        yield 'text bool' => [AttributeInterface::TYPE_TEXT, true];
-        yield 'text array' => [AttributeInterface::TYPE_TEXT, ['a']];
-        yield 'option unknown' => [AttributeInterface::TYPE_OPTIONS, 'blue'];
-        yield 'option not a string' => [AttributeInterface::TYPE_OPTIONS, 1];
+        yield 'text int' => [AttributeInterface::TYPE_TEXT_SINGLE_LINE, 123];
+        yield 'text bool' => [AttributeInterface::TYPE_TEXT_SINGLE_LINE, true];
+        yield 'text array' => [AttributeInterface::TYPE_TEXT_SINGLE_LINE, ['a']];
+        yield 'option unknown' => [AttributeInterface::TYPE_OPTION_SINGLE, 'blue'];
+        yield 'option not a string' => [AttributeInterface::TYPE_OPTION_SINGLE, 1];
         yield 'boolean other string' => [AttributeInterface::TYPE_BOOLEAN, 'yes'];
         yield 'boolean uppercase string' => [AttributeInterface::TYPE_BOOLEAN, 'TRUE'];
         yield 'boolean int' => [AttributeInterface::TYPE_BOOLEAN, 1];
@@ -447,7 +447,7 @@ class AttributeValueConverterTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Attribute "attribute" has no option "blue".');
 
-        $this->converter()->denormalize($this->attribute(AttributeInterface::TYPE_OPTIONS), 'blue');
+        $this->converter()->denormalize($this->attribute(AttributeInterface::TYPE_OPTION_SINGLE), 'blue');
     }
 
     public function testWriteInvalidDateNamesTheFormat(): void

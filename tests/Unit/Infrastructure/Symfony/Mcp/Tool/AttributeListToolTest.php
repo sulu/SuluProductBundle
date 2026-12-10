@@ -49,7 +49,7 @@ final class AttributeListToolTest extends TestCase
         $group = new AttributeGroup('group-uuid');
         $group->addTranslation(new AttributeGroupTranslation($group, 'en', 'Appearance'));
 
-        $colour = $this->attribute($group, 'colour-uuid', 'colour', AttributeInterface::TYPE_TEXT, 'Colour');
+        $colour = $this->attribute($group, 'colour-uuid', 'colour', AttributeInterface::TYPE_TEXT_SINGLE_LINE, 'Colour');
 
         // Pinned: a lost select here costs queries per row and nothing else would notice.
         $this->attributeRepository->findBy([], [
@@ -69,7 +69,7 @@ final class AttributeListToolTest extends TestCase
         $this->assertSame('colour-uuid', $attribute['id']);
         $this->assertSame('group-uuid', $attribute['groupUuid']);
         $this->assertSame('colour', $attribute['key']);
-        $this->assertSame(AttributeInterface::TYPE_TEXT, $attribute['type']);
+        $this->assertSame(AttributeInterface::TYPE_TEXT_SINGLE_LINE, $attribute['type']);
         $this->assertSame('Colour', $attribute['name']);
         $this->assertArrayNotHasKey('options', $attribute);
     }
@@ -77,7 +77,7 @@ final class AttributeListToolTest extends TestCase
     public function testListAttributesIncludesOptionsForOptionAttributes(): void
     {
         $group = new AttributeGroup();
-        $attribute = $this->attribute($group, 'size-uuid', 'size', AttributeInterface::TYPE_OPTIONS, 'Size');
+        $attribute = $this->attribute($group, 'size-uuid', 'size', AttributeInterface::TYPE_OPTION_SINGLE, 'Size');
 
         $option = new AttributeOption($attribute, 'xl');
         $option->addTranslation(new AttributeOptionTranslation($option, 'en', 'Extra Large'));
@@ -96,7 +96,7 @@ final class AttributeListToolTest extends TestCase
     public function testListAttributesIncludesOptionsForMultiOptionsAttributes(): void
     {
         $group = new AttributeGroup();
-        $attribute = $this->attribute($group, 'colours-uuid', 'colours', AttributeInterface::TYPE_MULTI_OPTIONS, 'Colours');
+        $attribute = $this->attribute($group, 'colours-uuid', 'colours', AttributeInterface::TYPE_OPTION_MULTI, 'Colours');
 
         $red = new AttributeOption($attribute, 'red');
         $red->addTranslation(new AttributeOptionTranslation($red, 'en', 'Red'));
@@ -110,14 +110,14 @@ final class AttributeListToolTest extends TestCase
         $this->assertIsArray($result['attributes']);
         $attribute = $result['attributes'][0];
         $this->assertIsArray($attribute);
-        $this->assertSame(AttributeInterface::TYPE_MULTI_OPTIONS, $attribute['type']);
+        $this->assertSame(AttributeInterface::TYPE_OPTION_MULTI, $attribute['type']);
         $this->assertSame([['key' => 'red', 'name' => 'Red'], ['key' => 'blue', 'name' => 'blue']], $attribute['options']);
     }
 
     public function testListAttributesFallsBackToTheKeyWhenALocaleIsMissing(): void
     {
         $group = new AttributeGroup();
-        $material = $this->attribute($group, 'material-uuid', 'material', AttributeInterface::TYPE_TEXT, 'Material');
+        $material = $this->attribute($group, 'material-uuid', 'material', AttributeInterface::TYPE_TEXT_SINGLE_LINE, 'Material');
 
         $this->attributeRepository->findBy(Argument::cetera())->willReturn([$material]);
 
@@ -133,9 +133,9 @@ final class AttributeListToolTest extends TestCase
     {
         $group = new AttributeGroup();
         $this->attributeRepository->findBy(Argument::cetera())->willReturn([
-            $this->attribute($group, 'alpha-uuid', 'alpha', AttributeInterface::TYPE_TEXT, 'Alpha'),
-            $this->attribute($group, 'bravo-uuid', 'bravo', AttributeInterface::TYPE_TEXT, 'Bravo'),
-            $this->attribute($group, 'charlie-uuid', 'charlie', AttributeInterface::TYPE_TEXT, 'Charlie'),
+            $this->attribute($group, 'alpha-uuid', 'alpha', AttributeInterface::TYPE_TEXT_SINGLE_LINE, 'Alpha'),
+            $this->attribute($group, 'bravo-uuid', 'bravo', AttributeInterface::TYPE_TEXT_SINGLE_LINE, 'Bravo'),
+            $this->attribute($group, 'charlie-uuid', 'charlie', AttributeInterface::TYPE_TEXT_SINGLE_LINE, 'Charlie'),
         ]);
 
         $descending = $this->tool->listAttributes('en', sortBy: 'key', sortOrder: 'desc');

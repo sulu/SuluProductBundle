@@ -40,7 +40,7 @@ class ProductAttributesNormalizerTest extends TestCase
     protected function setUp(): void
     {
         $this->normalizer = new ProductAttributesNormalizer(
-            ProductAttributeFragmentLoader::converter(['range' => ['from' => 'number', 'to' => 'number']]),
+            ProductAttributeFragmentLoader::converter(['number_range' => ['from' => 'number', 'to' => 'number']]),
         );
     }
 
@@ -169,7 +169,7 @@ class ProductAttributesNormalizerTest extends TestCase
     {
         $pdc = new ProductDimensionContent(new Product());
         $attribute = new Attribute(new AttributeGroup());
-        $attribute->setType('range');
+        $attribute->setType('number_range');
 
         $from = new ProductAttributeValue($pdc, $attribute, 'range', valueKey: 'from');
         $from->setNumber(1.5);

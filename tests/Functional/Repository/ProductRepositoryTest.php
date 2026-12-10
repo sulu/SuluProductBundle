@@ -756,7 +756,7 @@ class ProductRepositoryTest extends SuluTestCase
 
         $attribute = new Attribute($group);
         $attribute->setKey($key);
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $this->entityManager->persist($attribute);
         $this->entityManager->flush();
 
@@ -822,7 +822,7 @@ class ProductRepositoryTest extends SuluTestCase
     public function testFindByAttributeValuesFilterMatchesOptionValue(): void
     {
         $attribute = $this->createTextAttribute('color');
-        $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+        $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
 
         $option = new AttributeOption($attribute, 'red');
         $attribute->addOption($option);
@@ -1473,7 +1473,7 @@ class ProductRepositoryTest extends SuluTestCase
 
         $attribute = $attributeRepository->createNew($group);
         $attribute->setKey('color');
-        $attribute->setType(AttributeInterface::TYPE_TEXT);
+        $attribute->setType(AttributeInterface::TYPE_TEXT_SINGLE_LINE);
         $attributeRepository->add($attribute);
 
         $family = $this->productFamilyRepository->createNew();
@@ -1653,7 +1653,7 @@ class ProductRepositoryTest extends SuluTestCase
         foreach (['finish' => 'Matt', 'size' => 'Gross'] as $key => $optionName) {
             $attribute = $attributeRepository->createNew($group);
             $attribute->setKey($key);
-            $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+            $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
             $option = new AttributeOption($attribute, 'option');
             $option->addTranslation(new AttributeOptionTranslation($option, 'de', $optionName));
             $attribute->addOption($option);
@@ -1746,7 +1746,7 @@ class ProductRepositoryTest extends SuluTestCase
         foreach (['finish' => ['Oberflaeche', 'matte', 'Matt'], 'size' => ['Groesse', 'large', 'Gross']] as $key => [$label, $optionKey, $optionName]) {
             $attribute = $attributeRepository->createNew($group);
             $attribute->setKey($key);
-            $attribute->setType(AttributeInterface::TYPE_OPTIONS);
+            $attribute->setType(AttributeInterface::TYPE_OPTION_SINGLE);
             $attribute->addTranslation(new AttributeTranslation($attribute, 'de', $label));
             foreach ([$optionKey => $optionName, 'other' => 'Andere'] as $otherKey => $name) {
                 $option = new AttributeOption($attribute, $otherKey);
