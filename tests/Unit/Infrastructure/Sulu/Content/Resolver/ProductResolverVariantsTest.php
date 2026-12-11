@@ -16,9 +16,11 @@ namespace Sulu\Product\Tests\Unit\Infrastructure\Sulu\Content\Resolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\Stub;
 use Sulu\Bundle\HttpCacheBundle\ReferenceStore\ReferenceStore;
+use Sulu\Content\Application\ContentAggregator\ContentAggregatorInterface;
 use Sulu\Content\Application\ContentResolver\Value\ContentView;
 use Sulu\Content\Application\ContentResolver\Value\Reference;
 use Sulu\Content\Application\ContentResolver\Value\ResolvableResource;
+use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
@@ -77,10 +79,12 @@ class ProductResolverVariantsTest extends ProductResolverTestCase
             )
             ->willReturn(['variant-uuid-1', 'variant-uuid-2']);
 
+        // a requested variant, so no first variant is looked up
+        $parentContent = $this->createVariantParentContent();
         $variants = $this->resolveContent(
-            $this->createVariantParentContent(),
+            $parentContent,
             null,
-            $this->createResolver(productRepository: $productRepository),
+            $this->createResolver(productRepository: $productRepository, currentVariant: $this->createVariantContent($parentContent->getResource())),
         )['variants'];
 
         self::assertInstanceOf(ContentView::class, $variants);
@@ -220,10 +224,56 @@ class ProductResolverVariantsTest extends ProductResolverTestCase
         self::assertArrayNotHasKey('currentVariant', $content);
     }
 
-    public function testAProductWithVariantsHasNoCurrentVariant(): void
+    /** Its own URL, an unknown variant code or the admin preview: the page shows the first variant. */
+    public function testAProductWithVariantsRenderedWithoutVariantShowsItsFirstVariant(): void
+    {
+        $parentContent = $this->createVariantParentContent();
+        $variantContent = $this->createVariantContent($parentContent->getResource());
+
+        $productRepository = $this->createMock(ProductRepositoryInterface::class);
+        $productRepository->method('findIdentifiersBy')->willReturnCallback(
+            static function(array $filters, array $sortBy): array {
+                if (1 === ($filters['limit'] ?? null)) {
+                    self::assertSame(['parent' => 'parent-uuid', 'locale' => 'de', 'stage' => DimensionContentInterface::STAGE_DRAFT, 'limit' => 1], $filters);
+                    self::assertSame(['position' => 'asc', 'created' => 'asc', 'uuid' => 'asc'], $sortBy);
+                }
+
+                return ['variant-uuid-2'];
+            },
+        );
+        $productRepository->expects(self::once())->method('findOneBy')->willReturn($variantContent->getResource());
+
+        $contentAggregator = $this->createMock(ContentAggregatorInterface::class);
+        $contentAggregator->expects(self::once())->method('aggregate')->with(
+            $variantContent->getResource(),
+            ['locale' => 'de', 'stage' => DimensionContentInterface::STAGE_DRAFT, 'version' => DimensionContentInterface::CURRENT_VERSION],
+        )->willReturn($variantContent);
+
+        $referenceStore = new ReferenceStore();
+        $content = $this->resolveContent(
+            $parentContent,
+            null,
+            $this->createResolver(productRepository: $productRepository, referenceStore: $referenceStore, contentAggregator: $contentAggregator),
+        );
+
+        $currentVariant = $this->contentOf($content['currentVariant']);
+        self::assertIsArray($currentVariant);
+        self::assertSame('NC3FX-B', $this->contentOf($currentVariant['title']));
+        self::assertSame(['products-variant-uuid-2'], \array_values($referenceStore->getAll()));
+    }
+
+    public function testAProductWithoutPublishedVariantsHasNoCurrentVariant(): void
+    {
+        $content = $this->resolveContent($this->createVariantParentContent());
+
+        self::assertArrayNotHasKey('currentVariant', $content);
+    }
+
+    public function testAFirstVariantRemovedMeanwhileIsNoCurrentVariant(): void
     {
         $productRepository = $this->createStub(ProductRepositoryInterface::class);
         $productRepository->method('findIdentifiersBy')->willReturn(['variant-uuid-1']);
+        $productRepository->method('findOneBy')->willReturn(null);
 
         $content = $this->resolveContent(
             $this->createVariantParentContent(),
@@ -233,6 +283,35 @@ class ProductResolverVariantsTest extends ProductResolverTestCase
 
         self::assertArrayHasKey('variants', $content);
         self::assertArrayNotHasKey('currentVariant', $content);
+    }
+
+    public function testAFirstVariantWithoutContentInTheStageIsNoCurrentVariant(): void
+    {
+        $productRepository = $this->createStub(ProductRepositoryInterface::class);
+        $productRepository->method('findIdentifiersBy')->willReturn(['variant-uuid-1']);
+        $productRepository->method('findOneBy')->willReturn(new Product('variant-uuid-1'));
+
+        $contentAggregator = $this->createStub(ContentAggregatorInterface::class);
+        $contentAggregator->method('aggregate')->willThrowException(new ContentNotFoundException(new Product('variant-uuid-1'), []));
+
+        $content = $this->resolveContent(
+            $this->createVariantParentContent(),
+            null,
+            $this->createResolver(productRepository: $productRepository, contentAggregator: $contentAggregator),
+        );
+
+        self::assertArrayNotHasKey('currentVariant', $content);
+    }
+
+    public function testAProductOfAnotherTypeLoadsNoFirstVariant(): void
+    {
+        $productRepository = $this->createMock(ProductRepositoryInterface::class);
+        $productRepository->expects(self::never())->method('findIdentifiersBy');
+
+        $content = new ProductDimensionContent(new Product('product-uuid'));
+        $content->setLocale('de');
+
+        self::assertArrayNotHasKey('currentVariant', $this->resolveContent($content, null, $this->createResolver(productRepository: $productRepository)));
     }
 
     /**

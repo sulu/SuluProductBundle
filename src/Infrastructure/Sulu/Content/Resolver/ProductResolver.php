@@ -18,9 +18,11 @@ use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadataLoaderInterface;
 use Sulu\Bundle\AdminBundle\Metadata\MetadataProviderInterface;
 use Sulu\Bundle\HttpCacheBundle\ReferenceStore\ReferenceStoreInterface;
+use Sulu\Content\Application\ContentAggregator\ContentAggregatorInterface;
 use Sulu\Content\Application\ContentResolver\Resolver\ResolverInterface;
 use Sulu\Content\Application\ContentResolver\Value\ContentView;
 use Sulu\Content\Application\MetadataResolver\MetadataResolver;
+use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Application\Attribute\AttributeValueConverter;
 use Sulu\Product\Application\Attribute\AttributeValueConverterInterface;
@@ -59,6 +61,7 @@ class ProductResolver implements ResolverInterface
         private readonly MetadataProviderInterface $formMetadataProvider,
         private readonly MetadataResolver $metadataResolver,
         private readonly ProductRepositoryInterface $productRepository,
+        private readonly ContentAggregatorInterface $contentAggregator,
         private readonly CurrentVariantProvider $currentVariantProvider,
         private readonly ReferenceStoreInterface $referenceStore,
         private readonly AttributeValueConverterInterface $attributeValueConverter,
@@ -94,7 +97,9 @@ class ProductResolver implements ResolverInterface
         }
 
         // A variant URL renders its product as the page, a reference never carries the variant.
-        $variantContent = null === $requested ? $this->currentVariantProvider->getCurrentVariant($dimensionContent) : null;
+        $variantContent = null === $requested
+            ? $this->currentVariantProvider->getCurrentVariant($dimensionContent) ?? $this->findFirstVariant($dimensionContent)
+            : null;
 
         if (null !== $variantContent) {
             // Tagged, so publishing the variant clears its cached page.
@@ -491,6 +496,53 @@ class ProductResolver implements ResolverInterface
         }
 
         return $this->metadataResolver->resolveItems($items, $data, $locale);
+    }
+
+    /**
+     * A product with variants rendered without a variant (its own URL, an unknown variant code, the
+     * admin preview) shows its first variant, so its page always has a variant to show.
+     */
+    private function findFirstVariant(ProductDimensionContentInterface $productContent): ?ProductDimensionContentInterface
+    {
+        $product = $productContent->getResource();
+        $locale = $productContent->getLocale();
+
+        if (null === $locale || !$product->isType(ProductInterface::TYPE_PRODUCT_WITH_VARIANTS)) {
+            return null;
+        }
+
+        $stage = $productContent->getStage();
+        $uuids = [...$this->productRepository->findIdentifiersBy(
+            ['parent' => $product->getUuid(), 'locale' => $locale, 'stage' => $stage, 'limit' => 1],
+            // the order of the product's `variants`
+            ['position' => 'asc', 'created' => 'asc', 'uuid' => 'asc'],
+        )];
+
+        if ([] === $uuids) {
+            return null;
+        }
+
+        $dimensionAttributes = [
+            'locale' => $locale,
+            'stage' => $stage,
+            'version' => DimensionContentInterface::CURRENT_VERSION,
+        ];
+
+        $variant = $this->productRepository->findOneBy(
+            ['uuid' => $uuids[0]],
+            [ProductRepositoryInterface::SELECT_PRODUCT_CONTENT => ['dimensionAttributes' => $dimensionAttributes]],
+        );
+
+        if (null === $variant) {
+            return null;
+        }
+
+        try {
+            /** @var ProductDimensionContentInterface */
+            return $this->contentAggregator->aggregate($variant, $dimensionAttributes);
+        } catch (ContentNotFoundException) {
+            return null;
+        }
     }
 
     /**
