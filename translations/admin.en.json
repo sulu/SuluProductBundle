@@ -149,6 +149,7 @@
     "sulu_product.status": "Status",
     "sulu_product.short_description": "Short description",
     "sulu_product.image": "Product image",
+    "sulu_product.additional_images": "Additional images",
     "sulu_product.documents": "Product documents",
     "sulu_product.media": "Media",
     "sulu_product.product_status.announced": "Announced",
