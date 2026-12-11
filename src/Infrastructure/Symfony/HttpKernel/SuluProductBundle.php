@@ -1665,7 +1665,10 @@ final class SuluProductBundle extends AbstractBundle
             $this->registerMcpIntegration($services, $variantRouting);
         }
 
-        if (ContainerBuilder::willBeAvailable('sulu/automation-bundle', TaskSecurityConditionProviderInterface::class, ['sulu/product-bundle'])) {
+        // The package alone is not enough: the services need the view builder factory of the enabled bundle.
+        if ($builder->hasExtension('sulu_automation')
+            && ContainerBuilder::willBeAvailable('sulu/automation-bundle', TaskSecurityConditionProviderInterface::class, ['sulu/product-bundle'])
+        ) {
             $this->registerAutomationIntegration($services);
         }
     }

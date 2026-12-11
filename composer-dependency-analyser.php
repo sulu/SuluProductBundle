@@ -45,6 +45,16 @@ $config->ignoreErrorsOnPackageAndPaths(
     [ErrorType::DEV_DEPENDENCY_IN_PROD],
 );
 
+// The task handlers configure the options of the automation bundle, which brings symfony/options-resolver.
+$config->ignoreErrorsOnPackageAndPaths(
+    'symfony/options-resolver',
+    [
+        __DIR__ . '/src/Infrastructure/Sulu/Automation',
+        __DIR__ . '/tests/Unit/Infrastructure/Sulu/Automation',
+    ],
+    [ErrorType::SHADOW_DEPENDENCY],
+);
+
 // Optional require-dev mcp/sdk, used only by the MCP classes.
 $config->ignoreErrorsOnPackageAndPaths(
     'mcp/sdk',
