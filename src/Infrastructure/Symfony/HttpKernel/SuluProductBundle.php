@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Sulu\Product\Infrastructure\Symfony\HttpKernel;
 
+use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\HttpCacheBundle\ReferenceStore\ReferenceStore;
 use Sulu\Bundle\PersistenceBundle\DependencyInjection\PersistenceExtensionTrait;
 use Sulu\Bundle\PersistenceBundle\PersistenceBundleTrait;
@@ -122,6 +123,7 @@ use Sulu\Product\Infrastructure\Sulu\Admin\ProductAssociationsFieldMetadataValid
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductAssociationsFormMetadataVisitor;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductAttributesFormMetadataVisitor;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductAttributesSchemaFormMetadataVisitor;
+use Sulu\Product\Infrastructure\Sulu\Admin\ProductAutomationAdmin;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductCodeFormMetadataVisitor;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductContentAdmin;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductContentFormMetadataVisitor;
@@ -131,6 +133,9 @@ use Sulu\Product\Infrastructure\Sulu\Admin\ProductMainCategoryFormMetadataVisito
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductRouteFormMetadataVisitor;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductsListMetadataVisitor;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductStatusFormMetadataVisitor;
+use Sulu\Product\Infrastructure\Sulu\Automation\ProductPublishTaskHandler;
+use Sulu\Product\Infrastructure\Sulu\Automation\ProductTaskSecurityConditionProvider;
+use Sulu\Product\Infrastructure\Sulu\Automation\ProductUnpublishTaskHandler;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\AdditionalWebspacesDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductAssociationsDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductAttributesDataMapper;
@@ -1666,6 +1671,40 @@ final class SuluProductBundle extends AbstractBundle
         if (ContainerBuilder::willBeAvailable('sulu/mcp-bundle', ContentTypeExtensionInterface::class, ['sulu/product-bundle'])) {
             $this->registerMcpIntegration($services, $variantRouting);
         }
+
+        // The package alone is not enough: the services need the view builder factory of the enabled bundle.
+        if ($builder->hasExtension('sulu_automation')
+            && ContainerBuilder::willBeAvailable('sulu/automation-bundle', TaskSecurityConditionProviderInterface::class, ['sulu/product-bundle'])
+        ) {
+            $this->registerAutomationIntegration($services);
+        }
+    }
+
+    private function registerAutomationIntegration(ServicesConfigurator $services): void
+    {
+        foreach ([
+            'sulu_product.automation_publish_task_handler' => ProductPublishTaskHandler::class,
+            'sulu_product.automation_unpublish_task_handler' => ProductUnpublishTaskHandler::class,
+        ] as $handlerId => $handler) {
+            $services->set($handlerId)
+                ->class($handler)
+                ->args([new Reference('sulu_message_bus')])
+                ->tag('task.handler');
+        }
+
+        // The tag is explicit because the autoconfiguration of SuluAutomationBundle does not reach this file.
+        $services->set('sulu_product.automation_task_security_condition_provider')
+            ->class(ProductTaskSecurityConditionProvider::class)
+            ->tag(TaskSecurityConditionProviderInterface::TAG);
+
+        $services->set('sulu_product.product_automation_admin')
+            ->class(ProductAutomationAdmin::class)
+            ->args([
+                new Reference('sulu_automation.automation_view_builder_factory'),
+                new Reference('sulu_security.security_checker'),
+            ])
+            ->tag('sulu.context', ['context' => 'admin'])
+            ->tag('sulu.admin');
     }
 
     private function registerMcpIntegration(ServicesConfigurator $services, VariantRoutingEnum $variantRouting): void
