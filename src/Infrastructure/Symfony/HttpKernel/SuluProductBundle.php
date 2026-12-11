@@ -1243,6 +1243,7 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_admin.form_metadata_provider'),
                 new Reference('sulu_content.metadata_resolver'),
                 new Reference('sulu_product.product_repository'),
+                new Reference('sulu_content.content_aggregator'),
                 new Reference('sulu_product.current_variant_provider'),
                 new Reference('sulu_http_cache.reference_store'),
                 new Reference('sulu_product.attribute_value_converter'),
@@ -1509,9 +1510,6 @@ final class SuluProductBundle extends AbstractBundle
             ->class(CurrentVariantProvider::class)
             ->args([
                 new Reference('request_stack'),
-                new Reference('sulu_product.product_repository'),
-                new Reference('sulu_content.content_aggregator'),
-                $variantRouting,
             ]);
 
         $services->set('sulu_product.product_localizations_resolver')

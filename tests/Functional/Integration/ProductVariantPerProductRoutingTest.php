@@ -53,7 +53,7 @@ class ProductVariantPerProductRoutingTest extends SuluTestCase
         \restore_exception_handler();
     }
 
-    public function testTheProductUrlRendersTheProductAndLinksItsVariants(): void
+    public function testTheProductUrlRendersTheProductWithItsFirstVariant(): void
     {
         $admin = $this->createAdminClient();
         $productId = $this->createProduct($admin, ['de' => 'T-Shirt', 'en' => 'T-Shirt EN'], ['de' => '/t-shirt', 'en' => '/t-shirt-en']);
@@ -63,7 +63,7 @@ class ProductVariantPerProductRoutingTest extends SuluTestCase
         $crawler = $this->requestWebsite('http://sulu.io/de/t-shirt');
 
         self::assertSame('T-Shirt', $crawler->filter('h1')->text());
-        self::assertCount(0, $crawler->filter('.current-variant'));
+        self::assertSame('Red de RED', $crawler->filter('.current-variant')->text());
         self::assertSame([], $this->getVariantUrls($crawler), 'a variant has no URL of its own');
         self::assertSame(['de' => '/de/t-shirt', 'en' => '/en/t-shirt-en'], $this->getLanguageSwitcherUrls($crawler));
     }
@@ -86,17 +86,18 @@ class ProductVariantPerProductRoutingTest extends SuluTestCase
         self::assertSame('Blue de BLUE', $crawler->filter('.current-variant')->text());
     }
 
-    public function testAnUnknownOrInvalidVariantRendersTheProduct(): void
+    public function testAnUnknownOrInvalidVariantRendersTheProductWithItsFirstVariant(): void
     {
         $admin = $this->createAdminClient();
         $productId = $this->createProduct($admin, ['de' => 'T-Shirt'], ['de' => '/t-shirt']);
         $this->createVariant($admin, $productId, 'Red', 'RED', ['de']);
+        $this->createVariant($admin, $productId, 'Blue', 'BLUE', ['de']);
 
-        foreach (['?variant=GREEN', '?variant[]=RED', '?variant='] as $query) {
+        foreach (['?variant=GREEN', '?variant[]=BLUE', '?variant='] as $query) {
             $crawler = $this->requestWebsite('http://sulu.io/de/t-shirt' . $query);
 
             self::assertSame('T-Shirt', $crawler->filter('h1')->text(), $query);
-            self::assertCount(0, $crawler->filter('.current-variant'), $query);
+            self::assertSame('Red de RED', $crawler->filter('.current-variant')->text(), $query);
         }
     }
 
