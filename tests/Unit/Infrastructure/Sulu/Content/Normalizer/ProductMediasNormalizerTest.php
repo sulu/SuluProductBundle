@@ -45,4 +45,11 @@ final class ProductMediasNormalizerTest extends TestCase
 
         $this->assertSame(['title' => 'Shirt', 'medias' => [4]], $result);
     }
+
+    public function testLeavesOtherObjectsAlone(): void
+    {
+        $result = (new ProductMediasNormalizer())->enhance(new \stdClass(), ['title' => 'Shirt']);
+
+        $this->assertSame(['title' => 'Shirt'], $result);
+    }
 }

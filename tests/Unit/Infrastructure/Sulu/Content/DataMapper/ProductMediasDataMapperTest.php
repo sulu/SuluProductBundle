@@ -19,6 +19,7 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
+use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Application\Media\ProductMediaUpdater;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
@@ -67,6 +68,15 @@ class ProductMediasDataMapperTest extends TestCase
         $mapper->map($this->unlocalized, $this->localized, ['details' => ['shortDescription' => 'Text']]);
 
         $this->assertSame([1], $this->unlocalized->getMediaIds());
+    }
+
+    public function testIgnoresOtherDimensionContents(): void
+    {
+        $other = $this->prophesize(DimensionContentInterface::class)->reveal();
+
+        $this->mapper()->map($other, $this->localized, ['medias' => [1]]);
+
+        $this->assertSame([], $this->localized->getMediaIds());
     }
 
     private function mapper(): ProductMediasDataMapper

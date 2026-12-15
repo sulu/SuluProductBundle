@@ -58,6 +58,17 @@ final class ProductMediasMergerTest extends TestCase
         $this->assertSame([], $target->getMediaIds());
     }
 
+    public function testIgnoresOtherTargets(): void
+    {
+        $source = new ProductDimensionContent(new Product());
+        $source->addMedia($this->media(7));
+        $target = new \stdClass();
+
+        (new ProductMediasMerger())->merge($target, $source);
+
+        $this->assertEquals(new \stdClass(), $target);
+    }
+
     private function media(int $id): MediaInterface
     {
         $media = $this->prophesize(MediaInterface::class);
