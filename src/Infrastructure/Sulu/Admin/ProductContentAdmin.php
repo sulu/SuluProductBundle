@@ -65,6 +65,7 @@ class ProductContentAdmin extends Admin
             }
 
             $this->applyTabOrder($viewBuilder);
+            $this->markExcerptView($viewBuilder);
 
             $viewCollection->add($viewBuilder);
         }
@@ -84,6 +85,20 @@ class ProductContentAdmin extends Admin
 
         if ($viewBuilder instanceof PreviewFormViewBuilderInterface || $viewBuilder instanceof FormViewBuilderInterface) {
             $viewBuilder->setTabOrder($tabOrder);
+        }
+    }
+
+    /**
+     * The excerpt form is shared by all content types. The option tells the visitor that this one belongs to a product.
+     */
+    private function markExcerptView(ViewBuilderInterface $viewBuilder): void
+    {
+        if (ProductAdmin::EDIT_TABS_VIEW . '.excerpt' !== $viewBuilder->getName()) {
+            return;
+        }
+
+        if ($viewBuilder instanceof PreviewFormViewBuilderInterface || $viewBuilder instanceof FormViewBuilderInterface) {
+            $viewBuilder->addMetadataRequestParameters([ProductExcerptFormMetadataVisitor::METADATA_OPTION => true]);
         }
     }
 

@@ -19,10 +19,12 @@ use Sulu\Bundle\CategoryBundle\Entity\Category;
 use Sulu\Bundle\CategoryBundle\Entity\CategoryTranslation;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
+use Sulu\Product\Infrastructure\Sulu\Admin\ProductExcerptFormMetadataVisitor;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductDetailsDataMapper;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 #[CoversClass(ProductDetailsDataMapper::class)]
+#[CoversClass(ProductExcerptFormMetadataVisitor::class)]
 class ProductMainCategoryTest extends SuluTestCase
 {
     private KernelBrowser $client;
@@ -125,6 +127,46 @@ class ProductMainCategoryTest extends SuluTestCase
         $this->assertIsString($id);
 
         return $id;
+    }
+
+    public function testTheExcerptCategoriesOfAProductLockTheMainCategory(): void
+    {
+        $options = $this->excerptCategoriesOptions(true);
+
+        $this->assertSame('id == mainCategory', $options['item_disabled_condition']['value']);
+
+        $properties = $options['resource_store_properties_to_item_condition']['value'];
+        $this->assertIsArray($properties);
+        $this->assertCount(1, $properties);
+        $this->assertIsArray($properties[0]);
+        $this->assertSame('mainCategory', $properties[0]['name']);
+        $this->assertSame('mainCategory', $properties[0]['value']);
+
+        $this->assertStringNotContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+    }
+
+    public function testTheExcerptCategoriesOfOtherContentStayOpen(): void
+    {
+        $options = $this->excerptCategoriesOptions(false);
+
+        $this->assertArrayNotHasKey('item_disabled_condition', $options);
+        $this->assertArrayNotHasKey('resource_store_properties_to_item_condition', $options);
+    }
+
+    /**
+     * @return array<string, array{value: mixed}>
+     */
+    private function excerptCategoriesOptions(bool $productExcerpt): array
+    {
+        $this->client->request('GET', '/admin/metadata/form/content_excerpt?locale=en'
+            . ($productExcerpt ? '&productExcerpt=true' : '')
+            . '&forms[]=content_excerpt_metadata&forms[]=content_excerpt_taxonomies');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        /** @var array{form: array<string, array{options: array<string, array{value: mixed}>}>} $metadata */
+        $metadata = $this->decode();
+
+        return $metadata['form']['excerptCategories']['options'];
     }
 
     /**
