@@ -349,6 +349,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame(ProductAdmin::EDIT_TABS_VIEW . '.variants', $editTabs->getOption('backView'));
         $this->assertSame(['productId' => 'id'], $editTabs->getOption('routerAttributesToBackView'));
         $this->assertSame('title', $editTabs->getOption('titleProperty'), 'The insights tab shows the variant title above its lists.');
+        $this->assertSame(['productId' => 'parentId'], $editTabs->getOption('routerAttributesToFormRequest'));
     }
 
     public function testConfigureViewsAddsVariantAddForm(): void
