@@ -302,7 +302,6 @@ class ProductAdmin extends Admin
                 ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
                 ->setFormKey(ProductInterface::FORM_KEY_VARIANT)
                 ->setTabTitle('sulu_admin.details')
-                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
                 ->addRouterAttributesToFormMetadata(['productId' => 'parentId'])
                 ->addToolbarActions($editToolbarActions)
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
