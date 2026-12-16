@@ -384,6 +384,21 @@ Rules for the declared fields:
 
 Types the project does not declare keep their generated field, label and layout.
 
+## Automation
+
+With `sulu/automation-bundle` installed and enabled, products and variants get an "Automation" tab
+to publish or unpublish them at a planned time. It needs a `sulu/automation-bundle` release with
+the security condition providers and a `sulu/sulu` release with `ResourceTabViewBuilder::addRouterAttributesToFormRequest()`:
+
+```bash
+composer require sulu/automation-bundle
+```
+
+A variant has its own tab and its own tasks. A task needs the live permission of the product
+security context, when it is scheduled and when it runs. It does what the admin does: a variant
+only publishes while its product is published, and unpublishing a product unpublishes its variants.
+A task that cannot be applied fails like the manual action.
+
 ## AI agent tools
 
 With `symfony/ai-agent` installed, the bundle registers six read-only tools, tagged `ai.tool`, so

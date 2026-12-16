@@ -13,6 +13,7 @@ namespace Sulu\Product\Tests\Application;
 
 use League\Bundle\OAuth2ServerBundle\LeagueOAuth2ServerBundle;
 use Sulu\Article\Infrastructure\Symfony\HttpKernel\SuluArticleBundle;
+use Sulu\Bundle\AutomationBundle\SuluAutomationBundle;
 use Sulu\Bundle\TestBundle\Kernel\SuluTestKernel;
 use Sulu\Component\HttpKernel\SuluKernel;
 use Sulu\Content\Tests\Application\ExampleTestBundle\ExampleTestBundle;
@@ -21,6 +22,7 @@ use Sulu\Product\Infrastructure\Symfony\HttpKernel\SuluProductBundle;
 use Sulu\Snippet\Infrastructure\Symfony\HttpKernel\SuluSnippetBundle;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
+use Task\TaskBundle\TaskBundle;
 
 class Kernel extends SuluTestKernel
 {
@@ -48,6 +50,11 @@ class Kernel extends SuluTestKernel
             $bundles[] = new McpBundle();
             $bundles[] = new LeagueOAuth2ServerBundle();
             $bundles[] = new SuluMcpBundle();
+        }
+
+        if ('automation' === $this->config) {
+            $bundles[] = new TaskBundle();
+            $bundles[] = new SuluAutomationBundle();
         }
 
         return $bundles;

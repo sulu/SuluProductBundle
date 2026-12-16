@@ -275,6 +275,7 @@ class ProductAdmin extends Admin
             $this->viewBuilderFactory
                 ->createResourceTabViewBuilder(static::VARIANT_EDIT_TABS_VIEW, '/:locale/products/:productId/variants/:id')
                 ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
                 ->addLocales($locales)
                 ->setBackView($variantsView)
                 ->addRouterAttributesToBackView(['productId' => 'id'])

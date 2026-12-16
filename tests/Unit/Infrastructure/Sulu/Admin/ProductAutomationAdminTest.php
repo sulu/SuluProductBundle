@@ -63,11 +63,6 @@ class ProductAutomationAdminTest extends TestCase
         }
 
         $this->assertSame([ProductInterface::class => true], $addable);
-        $this->assertSame(
-            ['productId' => 'parentId'],
-            $viewCollection->get(ProductAdmin::VARIANT_EDIT_TABS_VIEW)->getView()->getOption('routerAttributesToFormRequest'),
-        );
-        $this->assertNull($viewCollection->get(ProductAdmin::EDIT_TABS_VIEW)->getView()->getOption('routerAttributesToFormRequest'));
     }
 
     public function testAddIsRemovedWithoutLivePermission(): void

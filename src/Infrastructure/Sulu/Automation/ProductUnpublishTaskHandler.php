@@ -24,8 +24,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Applies the "unpublish" transition to a product or a variant at the time of a task, as if it were done in the admin.
- *
  * @internal
  */
 class ProductUnpublishTaskHandler implements SecuredAutomationTaskHandlerInterface

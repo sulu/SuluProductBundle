@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Sulu\Product\Infrastructure\Sulu\Admin;
 
 use Sulu\Bundle\AdminBundle\Admin\Admin;
-use Sulu\Bundle\AdminBundle\Admin\View\ResourceTabViewBuilderInterface;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Bundle\AutomationBundle\Admin\AutomationAdmin;
 use Sulu\Bundle\AutomationBundle\Admin\View\AutomationViewBuilderFactoryInterface;
@@ -66,12 +65,6 @@ class ProductAutomationAdmin extends Admin
                     ->setTabOrder(4096)
                     ->setParent($editTabsView),
             );
-
-            $tabs = $viewCollection->get($editTabsView);
-            if (ProductAdmin::VARIANT_EDIT_TABS_VIEW === $editTabsView && $tabs instanceof ResourceTabViewBuilderInterface) {
-                // A tab of another resource does not get the parent product of the variant otherwise, so the variant could not be loaded.
-                $tabs->addRouterAttributesToFormRequest(['productId' => 'parentId']);
-            }
         }
     }
 }

@@ -45,7 +45,7 @@ $config->ignoreErrorsOnPackageAndPaths(
     [ErrorType::DEV_DEPENDENCY_IN_PROD],
 );
 
-// The task handlers configure the options of the automation bundle, which brings symfony/options-resolver.
+// The handlers implement configureOptionsResolver() of the automation bundle, which does not require symfony/options-resolver itself.
 $config->ignoreErrorsOnPackageAndPaths(
     'symfony/options-resolver',
     [
