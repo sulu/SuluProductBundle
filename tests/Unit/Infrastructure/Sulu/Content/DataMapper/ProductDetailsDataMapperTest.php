@@ -275,6 +275,7 @@ class ProductDetailsDataMapperTest extends TestCase
         $this->givenFormMetadata([
             'details/shortDescription' => ['type' => 'text_editor', 'multilingual' => true],
             'details/image' => ['type' => 'single_media_selection', 'multilingual' => false],
+            'details/additionalImages' => ['type' => 'media_selection', 'multilingual' => false],
             'details/documents' => ['type' => 'media_selection', 'multilingual' => false],
         ]);
 
@@ -286,6 +287,7 @@ class ProductDetailsDataMapperTest extends TestCase
             'details' => [
                 'shortDescription' => '<p>Hello</p>',
                 'image' => ['id' => 5],
+                'additionalImages' => ['ids' => [3, 4]],
                 'documents' => ['ids' => [1, 2]],
             ],
         ]);
@@ -296,7 +298,7 @@ class ProductDetailsDataMapperTest extends TestCase
 
         // {"id": 5} stays {"id": 5} — no coercion to a bare int
         $this->assertSame(
-            ['image' => ['id' => 5], 'documents' => ['ids' => [1, 2]]],
+            ['image' => ['id' => 5], 'additionalImages' => ['ids' => [3, 4]], 'documents' => ['ids' => [1, 2]]],
             $unloc->getDetailsData(),
         );
     }

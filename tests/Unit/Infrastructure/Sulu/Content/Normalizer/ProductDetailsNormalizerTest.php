@@ -128,6 +128,7 @@ class ProductDetailsNormalizerTest extends TestCase
         $dc->setDetailsData([
             'shortDescription' => '<p>Hi</p>',
             'image' => ['id' => 5],
+            'additionalImages' => ['ids' => [3, 4]],
             'documents' => ['ids' => [1, 2]],
         ]);
 
@@ -137,6 +138,7 @@ class ProductDetailsNormalizerTest extends TestCase
         $this->assertSame([
             'shortDescription' => '<p>Hi</p>',
             'image' => ['id' => 5],
+            'additionalImages' => ['ids' => [3, 4]],
             'documents' => ['ids' => [1, 2]],
         ], $result['details']);
     }

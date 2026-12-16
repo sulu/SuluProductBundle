@@ -93,13 +93,23 @@
 
         <section name="media" colspan="12">
             <meta>
-                <title>sulu_product.media</title>
+                <title>sulu_product.images</title>
             </meta>
 
             <properties>
                 <property name="details/image" type="single_media_selection" colspan="12" multilingual="false">
                     <meta>
                         <title>sulu_product.image</title>
+                    </meta>
+
+                    <params>
+                        <param name="types" value="image"/>
+                    </params>
+                </property>
+
+                <property name="details/additionalImages" type="media_selection" colspan="12" multilingual="false">
+                    <meta>
+                        <title>sulu_product.additional_images</title>
                     </meta>
 
                     <params>
