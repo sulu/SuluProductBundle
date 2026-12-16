@@ -116,7 +116,7 @@ final class ProductCreateTool
         ?array $content = null,
         #[Schema(type: 'object', description: 'Attribute values keyed by the attribute UUID from sulu_attribute_list, e.g. {"<attribute uuid>": "red"}. Keys that are not attributes of the product\'s family are ignored.', additionalProperties: true)]
         ?array $attributes = null,
-        #[Schema(type: 'object', description: 'Detail fields, e.g. {"shortDescription": "<p>…</p>", "image": {"id": 12}, "documents": {"ids": [34, 35]}}. "image" is one media item as {"id": <mediaId>}. "documents" is a list of media items as {"ids": [<mediaId>, …]}. Get media ids from sulu_media_list or sulu_media_upload.', additionalProperties: true)]
+        #[Schema(type: 'object', description: 'Detail fields, e.g. {"shortDescription": "<p>…</p>", "image": {"id": 12}, "additionalImages": {"ids": [20, 21]}, "documents": {"ids": [34, 35]}}. "image" is one media item as {"id": <mediaId>}. "additionalImages" and "documents" are lists of media items as {"ids": [<mediaId>, …]}. Get media ids from sulu_media_list or sulu_media_upload.', additionalProperties: true)]
         ?array $details = null,
         #[Schema(type: 'object', description: 'Optional excerpt/teaser fields keyed by the project\'s excerpt field names. Media fields take {"id": <mediaId>}. Categories and tags go in "excerptCategories" and "excerptTags" as lists of INTEGER ids from sulu_category_list and sulu_tag_list. Call sulu_get_context for the exact field list.', additionalProperties: true)]
         ?array $excerpt = null,

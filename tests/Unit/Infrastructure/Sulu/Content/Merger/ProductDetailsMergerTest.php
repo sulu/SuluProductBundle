@@ -175,7 +175,7 @@ class ProductDetailsMergerTest extends TestCase
     {
         // the mapper splits the bucket per multilingual; the merger reunites the halves
         $target = $this->makeDimensionContent();
-        $target->setDetailsData(['image' => ['id' => 5], 'documents' => ['ids' => [1, 2]]]);
+        $target->setDetailsData(['image' => ['id' => 5], 'additionalImages' => ['ids' => [3, 4]], 'documents' => ['ids' => [1, 2]]]);
 
         $source = $this->makeDimensionContent();
         $source->setDetailsData(['shortDescription' => '<p>hi</p>']);
@@ -183,7 +183,7 @@ class ProductDetailsMergerTest extends TestCase
         $this->merger->merge($target, $source);
 
         $this->assertSame(
-            ['image' => ['id' => 5], 'documents' => ['ids' => [1, 2]], 'shortDescription' => '<p>hi</p>'],
+            ['image' => ['id' => 5], 'additionalImages' => ['ids' => [3, 4]], 'documents' => ['ids' => [1, 2]], 'shortDescription' => '<p>hi</p>'],
             $target->getDetailsData(),
         );
     }
