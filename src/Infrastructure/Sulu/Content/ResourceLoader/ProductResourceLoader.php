@@ -47,7 +47,13 @@ class ProductResourceLoader implements ResourceLoaderInterface
                 'stage' => DimensionContentInterface::STAGE_LIVE,
             ],
             [],
-            [ProductRepositoryInterface::GROUP_SELECT_PRODUCT_WEBSITE => true]
+            [
+                ProductRepositoryInterface::GROUP_SELECT_PRODUCT_WEBSITE => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_ATTRIBUTES => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_ASSOCIATIONS => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_ADDITIONAL_WEBSPACES => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_FAMILY_TRANSLATIONS => true,
+            ],
         );
 
         $mappedResult = [];

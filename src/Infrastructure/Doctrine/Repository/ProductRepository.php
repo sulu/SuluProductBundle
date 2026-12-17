@@ -17,11 +17,13 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\Expr\OrderBy;
 use Doctrine\ORM\QueryBuilder;
+use ShipMonk\DoctrineEntityPreloader\EntityPreloader;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Infrastructure\Doctrine\DimensionContentQueryEnhancer;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Model\AttributeInterface;
 use Sulu\Product\Domain\Model\ProductAttributeValue;
+use Sulu\Product\Domain\Model\ProductAttributeValueInterface;
 use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\AttributeRepositoryInterface;
@@ -46,6 +48,16 @@ final class ProductRepository implements ProductRepositoryInterface
                 DimensionContentQueryEnhancer::GROUP_SELECT_CONTENT_WEBSITE => true,
             ],
         ],
+    ];
+
+    /**
+     * Ids per preload query: the products of a page with thousands of variants load at once.
+     */
+    private const PRELOAD_BATCH_SIZE = 5000;
+
+    private const PRELOADED_COLLECTIONS = [
+        self::SELECT_PRODUCT_ASSOCIATIONS => 'associations',
+        self::SELECT_PRODUCT_ADDITIONAL_WEBSPACES => 'additionalWebspaces',
     ];
 
     /**
@@ -99,6 +111,8 @@ final class ProductRepository implements ProductRepositoryInterface
      */
     private $attributeRepository;
 
+    private EntityPreloader $entityPreloader;
+
     public function __construct(
         EntityManagerInterface $entityManager,
         DimensionContentQueryEnhancer $dimensionContentQueryEnhancer,
@@ -109,6 +123,7 @@ final class ProductRepository implements ProductRepositoryInterface
         $this->entityManager = $entityManager;
         $this->dimensionContentQueryEnhancer = $dimensionContentQueryEnhancer;
         $this->attributeRepository = $attributeRepository;
+        $this->entityPreloader = new EntityPreloader($entityManager);
         $this->productClassName = $this->entityRepository->getClassName();
         $this->productDimensionContentClassName = $this->entityDimensionContentRepository->getClassName();
     }
@@ -131,7 +146,8 @@ final class ProductRepository implements ProductRepositoryInterface
             throw new ProductNotFoundException($filters, 0, $e);
         }
 
-        $this->preloadAttributes([$product], $selects);
+        $this->dimensionContentQueryEnhancer->preloadAssociations($queryBuilder, [$product]);
+        $this->preload([$product], $selects);
 
         return $product;
     }
@@ -147,7 +163,8 @@ final class ProductRepository implements ProductRepositoryInterface
             return null;
         }
 
-        $this->preloadAttributes([$product], $selects);
+        $this->dimensionContentQueryEnhancer->preloadAssociations($queryBuilder, [$product]);
+        $this->preload([$product], $selects);
 
         return $product;
     }
@@ -216,7 +233,8 @@ final class ProductRepository implements ProductRepositoryInterface
         /** @var iterable<ProductInterface> $products */
         $products = $queryBuilder->getQuery()->getResult();
 
-        $this->preloadAttributes($products, $selects);
+        $this->dimensionContentQueryEnhancer->preloadAssociations($queryBuilder, $products);
+        $this->preload($products, $selects);
 
         foreach ($products as $product) {
             yield $product;
@@ -294,6 +312,9 @@ final class ProductRepository implements ProductRepositoryInterface
      *     with-product-content?: bool|array<string, mixed>,
      *     with-product-family?: bool,
      *     with-product-attributes?: bool|array{translations?: bool, group?: bool, options?: bool},
+     *     with-product-associations?: bool,
+     *     with-product-additional-webspaces?: bool,
+     *     with-product-family-translations?: bool,
      * }|array<string, mixed> $selects
      */
     public function createQueryBuilder(array $filters, array $sortBy = [], array $selects = []): QueryBuilder
@@ -562,8 +583,10 @@ final class ProductRepository implements ProductRepositoryInterface
                 ->leftJoin('familyAttribute.attribute', 'familyAttributeAttribute');
         }
 
-        if ($selects[self::SELECT_PRODUCT_ATTRIBUTES] ?? false) {
-            Assert::notFalse($selects[self::SELECT_PRODUCT_CONTENT] ?? false);
+        foreach ([self::SELECT_PRODUCT_ATTRIBUTES, self::SELECT_PRODUCT_FAMILY_TRANSLATIONS, ...\array_keys(self::PRELOADED_COLLECTIONS)] as $preloadSelect) {
+            if ($selects[$preloadSelect] ?? false) {
+                Assert::notFalse($selects[self::SELECT_PRODUCT_CONTENT] ?? false);
+            }
         }
 
         return $queryBuilder;
@@ -590,20 +613,23 @@ final class ProductRepository implements ProductRepositoryInterface
     }
 
     /**
-     * Own queries, joined they would multiply the rows of the main query. Hydrating them fills the
-     * collections of the loaded entities, the results themselves are not needed.
+     * Own queries, joined they would multiply the rows of the main query.
      *
      * @param iterable<ProductInterface> $products
      * @param array<string, mixed> $selects
      */
-    private function preloadAttributes(iterable $products, array $selects): void
+    private function preload(iterable $products, array $selects): void
     {
-        $attributeSelect = $this->resolveSelectGroups($selects)[self::SELECT_PRODUCT_ATTRIBUTES] ?? false;
-        if (!$attributeSelect) {
+        $selects = $this->resolveSelectGroups($selects);
+        $collections = \array_filter(
+            self::PRELOADED_COLLECTIONS,
+            static fn (string $select): bool => (bool) ($selects[$select] ?? false),
+            \ARRAY_FILTER_USE_KEY,
+        );
+        $familyTranslations = (bool) ($selects[self::SELECT_PRODUCT_FAMILY_TRANSLATIONS] ?? false);
+        if ([] === $collections && !$familyTranslations && !($selects[self::SELECT_PRODUCT_ATTRIBUTES] ?? false)) {
             return;
         }
-
-        $attributeSelects = $this->resolveAttributeSelects($attributeSelect);
 
         $dimensionContents = [];
         foreach ($products as $product) {
@@ -618,31 +644,41 @@ final class ProductRepository implements ProductRepositoryInterface
             return;
         }
 
-        $this->entityManager->createQueryBuilder()
-            ->select('dimensionContent')
-            ->addSelect('attributeValue')
-            ->addSelect('attribute')
-            ->from($this->productDimensionContentClassName, 'dimensionContent')
-            ->leftJoin('dimensionContent.attributes', 'attributeValue')
-            ->leftJoin('attributeValue.attribute', 'attribute')
-            ->where('dimensionContent IN (:dimensionContents)')
-            ->setParameter('dimensionContents', $dimensionContents)
-            ->getQuery()
-            ->getResult();
-
-        $attributeUuids = [];
-        foreach ($dimensionContents as $dimensionContent) {
-            foreach ($dimensionContent->getAttributes() as $value) {
-                $uuid = $value->getAttribute()->getUuid();
-                $attributeUuids[$uuid] = $uuid;
-            }
+        foreach ($collections as $collection) {
+            $this->entityPreloader->preload($dimensionContents, $collection, self::PRELOAD_BATCH_SIZE);
         }
 
-        if ([] === $attributeUuids) {
+        if ($familyTranslations) {
+            $families = $this->entityPreloader->preload($dimensionContents, 'productFamily', self::PRELOAD_BATCH_SIZE);
+            $this->entityPreloader->preload($families, 'translations', self::PRELOAD_BATCH_SIZE);
+        }
+
+        $this->preloadAttributes($dimensionContents, $selects);
+    }
+
+    /**
+     * @param list<ProductDimensionContentInterface> $dimensionContents
+     * @param array<mixed> $selects
+     */
+    private function preloadAttributes(array $dimensionContents, array $selects): void
+    {
+        $attributeSelect = $selects[self::SELECT_PRODUCT_ATTRIBUTES] ?? false;
+        if (!$attributeSelect) {
             return;
         }
 
-        if (\in_array(true, $attributeSelects, true)) {
+        $attributeSelects = $this->resolveAttributeSelects($attributeSelect);
+
+        /** @var list<ProductAttributeValueInterface> $values */
+        $values = $this->entityPreloader->preload($dimensionContents, 'attributes', self::PRELOAD_BATCH_SIZE);
+
+        $attributeUuids = [];
+        foreach ($values as $value) {
+            $uuid = $value->getAttribute()->getUuid();
+            $attributeUuids[$uuid] = $uuid;
+        }
+
+        if ([] !== $attributeUuids) {
             $this->attributeRepository->findBy(['uuids' => \array_values($attributeUuids)], $attributeSelects);
         }
     }

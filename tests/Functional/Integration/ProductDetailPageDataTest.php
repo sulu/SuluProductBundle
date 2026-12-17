@@ -260,7 +260,8 @@ class ProductDetailPageDataTest extends SuluTestCase
     }
 
     /**
-     * A variant page loads the product and the variant, each with the select.
+     * A variant page loads the product and the variant, each with the select, and the labels of the
+     * variants it lists.
      */
     public function testTheQueriesOfAVariantPageDoNotGrowWithTheAttributes(): void
     {
@@ -274,8 +275,8 @@ class ProductDetailPageDataTest extends SuluTestCase
         $largeQueries = $this->pageQueries('http://sulu.io/en/large-blue');
 
         $this->assertSameQueryCount($smallQueries, $largeQueries);
-        $this->assertAttributeQueries(8, $smallQueries);
-        $this->assertAttributeQueries(8, $largeQueries);
+        $this->assertAttributeQueries(11, $smallQueries);
+        $this->assertAttributeQueries(11, $largeQueries);
     }
 
     /**
