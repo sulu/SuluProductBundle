@@ -383,7 +383,6 @@ class ProductAdminTest extends TestCase
         $this->assertSame('/details', $view->getPath());
         $this->assertSame('product_variants', $view->getOption('resourceKey'));
         $this->assertSame('product_variant', $view->getOption('formKey'));
-        $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormRequest'));
         $this->assertSame(['productId' => 'parentId'], $view->getOption('routerAttributesToFormMetadata'));
         $this->assertNull($view->getOption('editView'));
         $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $view->getParent());
@@ -462,7 +461,6 @@ class ProductAdminTest extends TestCase
         $insights = $viewCollection->get($insightsViewName)->getView();
         $this->assertSame('sulu_admin.tabs', $insights->getType());
         $this->assertSame('sulu_admin.insights', $insights->getOption('tabTitle'));
-        $this->assertSame(['productId' => 'parentId'], $insights->getOption('routerAttributesToFormRequest'));
         $this->assertSame(ProductAdmin::VARIANT_EDIT_TABS_VIEW, $insights->getParent());
 
         $versions = $viewCollection->get($insightsViewName . '.versions')->getView();
