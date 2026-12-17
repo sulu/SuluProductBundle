@@ -320,8 +320,6 @@ class ProductAdmin extends Admin
                 ->createTabViewBuilder($insightsView, '/insights')
                 ->setTabTitle('sulu_admin.insights')
                 ->setTabOrder(6144)
-                // the surrounding resource tabs read it to load the variant while this tab is open
-                ->setOption('routerAttributesToFormRequest', ['productId' => 'parentId'])
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
         );
 
