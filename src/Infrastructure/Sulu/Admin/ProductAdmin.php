@@ -275,6 +275,7 @@ class ProductAdmin extends Admin
             $this->viewBuilderFactory
                 ->createResourceTabViewBuilder(static::VARIANT_EDIT_TABS_VIEW, '/:locale/products/:productId/variants/:id')
                 ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
+                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
                 ->addLocales($locales)
                 ->setBackView($variantsView)
                 ->addRouterAttributesToBackView(['productId' => 'id'])
@@ -301,7 +302,6 @@ class ProductAdmin extends Admin
                 ->setResourceKey(ProductInterface::LIST_KEY_VARIANTS)
                 ->setFormKey(ProductInterface::FORM_KEY_VARIANT)
                 ->setTabTitle('sulu_admin.details')
-                ->addRouterAttributesToFormRequest(['productId' => 'parentId'])
                 ->addRouterAttributesToFormMetadata(['productId' => 'parentId'])
                 ->addToolbarActions($editToolbarActions)
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
@@ -320,8 +320,6 @@ class ProductAdmin extends Admin
                 ->createTabViewBuilder($insightsView, '/insights')
                 ->setTabTitle('sulu_admin.insights')
                 ->setTabOrder(6144)
-                // the surrounding resource tabs read it to load the variant while this tab is open
-                ->setOption('routerAttributesToFormRequest', ['productId' => 'parentId'])
                 ->setParent(static::VARIANT_EDIT_TABS_VIEW),
         );
 
