@@ -55,6 +55,15 @@ $config->ignoreErrorsOnPackageAndPaths(
     [ErrorType::SHADOW_DEPENDENCY],
 );
 
+// The test kernel boots the task bundle that the automation bundle pulls in.
+$config->ignoreErrorsOnPackageAndPaths(
+    'php-task/task-bundle',
+    [
+        __DIR__ . '/tests/Application/Kernel.php',
+    ],
+    [ErrorType::SHADOW_DEPENDENCY],
+);
+
 // Optional require-dev mcp/sdk, used only by the MCP classes.
 $config->ignoreErrorsOnPackageAndPaths(
     'mcp/sdk',
