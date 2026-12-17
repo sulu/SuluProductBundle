@@ -56,6 +56,7 @@ abstract class ProductResolverTestCase extends TestCase
         ?ProductDimensionContentInterface $currentVariant = null,
         ?AttributeValueConverter $attributeValueConverter = null,
         VariantRoutingEnum $variantRouting = VariantRoutingEnum::PER_VARIANT,
+        ?ContentAggregatorInterface $contentAggregator = null,
     ): ProductResolver {
         $requestStack = new RequestStack();
         $requestStack->push(new Request(attributes: [ProductRouteDefaultsProvider::VARIANT_ATTRIBUTE => $currentVariant]));
@@ -65,7 +66,8 @@ abstract class ProductResolverTestCase extends TestCase
             $formMetadataProvider ?? $this->noAssociationFields(),
             $metadataResolver ?? $this->resolvingByDefault(),
             $productRepository ?? $this->noVariants(),
-            new CurrentVariantProvider($requestStack, $this->noVariants(), $this->createStub(ContentAggregatorInterface::class), $variantRouting),
+            $contentAggregator ?? $this->createStub(ContentAggregatorInterface::class),
+            new CurrentVariantProvider($requestStack),
             $referenceStore ?? new ReferenceStore(),
             $attributeValueConverter ?? ProductAttributeFragmentLoader::converter(),
             AttributeTypes::formatter(),
