@@ -73,8 +73,8 @@
             </cascade>
         </one-to-many>
 
-        <many-to-many field="medias" target-entity="Sulu\Bundle\MediaBundle\Entity\MediaInterface">
-            <join-table name="pr_product_dimension_content_medias">
+        <many-to-many field="documents" target-entity="Sulu\Bundle\MediaBundle\Entity\MediaInterface">
+            <join-table name="pr_product_dimension_content_documents">
                 <join-columns>
                     <join-column name="dimension_content_id" referenced-column-name="id" on-delete="CASCADE"/>
                 </join-columns>

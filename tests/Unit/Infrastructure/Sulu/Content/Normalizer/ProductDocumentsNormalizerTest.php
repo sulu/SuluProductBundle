@@ -19,18 +19,18 @@ use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
-use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductMediasNormalizer;
+use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductDocumentsNormalizer;
 
-#[CoversClass(ProductMediasNormalizer::class)]
-final class ProductMediasNormalizerTest extends TestCase
+#[CoversClass(ProductDocumentsNormalizer::class)]
+final class ProductDocumentsNormalizerTest extends TestCase
 {
     use ProphecyTrait;
 
-    public function testIgnoresTheMediaAttributes(): void
+    public function testIgnoresTheDocumentAttributes(): void
     {
-        $normalizer = new ProductMediasNormalizer();
+        $normalizer = new ProductDocumentsNormalizer();
 
-        $this->assertSame(['medias', 'mediaIds'], $normalizer->getIgnoredAttributes(new ProductDimensionContent(new Product())));
+        $this->assertSame(['documents', 'documentIds'], $normalizer->getIgnoredAttributes(new ProductDimensionContent(new Product())));
         $this->assertSame([], $normalizer->getIgnoredAttributes(new \stdClass()));
     }
 
@@ -39,16 +39,16 @@ final class ProductMediasNormalizerTest extends TestCase
         $media = $this->prophesize(MediaInterface::class);
         $media->getId()->willReturn(4);
         $dimensionContent = new ProductDimensionContent(new Product());
-        $dimensionContent->addMedia($media->reveal());
+        $dimensionContent->addDocument($media->reveal());
 
-        $result = (new ProductMediasNormalizer())->enhance($dimensionContent, ['title' => 'Shirt']);
+        $result = (new ProductDocumentsNormalizer())->enhance($dimensionContent, ['title' => 'Shirt']);
 
         $this->assertSame(['title' => 'Shirt', 'medias' => [4]], $result);
     }
 
     public function testLeavesOtherObjectsAlone(): void
     {
-        $result = (new ProductMediasNormalizer())->enhance(new \stdClass(), ['title' => 'Shirt']);
+        $result = (new ProductDocumentsNormalizer())->enhance(new \stdClass(), ['title' => 'Shirt']);
 
         $this->assertSame(['title' => 'Shirt'], $result);
     }

@@ -21,7 +21,7 @@ use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
 
 #[CoversClass(ProductDimensionContent::class)]
-class ProductDimensionContentMediaTest extends TestCase
+class ProductDimensionContentDocumentTest extends TestCase
 {
     use ProphecyTrait;
 
@@ -30,29 +30,29 @@ class ProductDimensionContentMediaTest extends TestCase
         $dimensionContent = new ProductDimensionContent(new Product());
         $media = $this->media(3);
 
-        $dimensionContent->addMedia($media)->addMedia($media);
+        $dimensionContent->addDocument($media)->addDocument($media);
 
-        $this->assertCount(1, $dimensionContent->getMedias());
+        $this->assertCount(1, $dimensionContent->getDocuments());
     }
 
-    public function testTheMediaIdsAreAscending(): void
+    public function testTheDocumentIdsAreAscending(): void
     {
         $dimensionContent = new ProductDimensionContent(new Product());
 
-        $dimensionContent->addMedia($this->media(9))->addMedia($this->media(2))->addMedia($this->media(5));
+        $dimensionContent->addDocument($this->media(9))->addDocument($this->media(2))->addDocument($this->media(5));
 
-        $this->assertSame([2, 5, 9], $dimensionContent->getMediaIds());
+        $this->assertSame([2, 5, 9], $dimensionContent->getDocumentIds());
     }
 
     public function testAMediaIsRemoved(): void
     {
         $dimensionContent = new ProductDimensionContent(new Product());
         $media = $this->media(3);
-        $dimensionContent->addMedia($media)->addMedia($this->media(4));
+        $dimensionContent->addDocument($media)->addDocument($this->media(4));
 
-        $dimensionContent->removeMedia($media);
+        $dimensionContent->removeDocument($media);
 
-        $this->assertSame([4], $dimensionContent->getMediaIds());
+        $this->assertSame([4], $dimensionContent->getDocumentIds());
     }
 
     private function media(int $id): MediaInterface

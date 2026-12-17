@@ -29,6 +29,7 @@ use Sulu\Bundle\AdminBundle\Admin\View\PreviewFormViewBuilder;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactory;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
+use Sulu\Bundle\MediaBundle\Admin\MediaAdmin;
 use Sulu\Bundle\PreviewBundle\Preview\Object\PreviewObjectProviderRegistry;
 use Sulu\Component\Localization\Manager\LocalizationManagerInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
@@ -70,6 +71,7 @@ class ProductAdminTest extends TestCase
     {
         $this->viewBuilderFactory = new ViewBuilderFactory();
         $this->securityChecker = $this->prophesize(SecurityCheckerInterface::class);
+        $this->securityChecker->hasPermission(MediaAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(true);
         $this->localizationManager = $this->prophesize(LocalizationManagerInterface::class);
         $this->localizationManager->getLocales()->willReturn(['en', 'de']);
         $this->activityViewBuilderFactory = new ActivityViewBuilderFactory(
@@ -312,6 +314,24 @@ class ProductAdminTest extends TestCase
         /** @var ListItemAction[] $itemActions */
         $itemActions = $view->getOption('itemActions');
         $this->assertSame(['link'], \array_map(static fn (ListItemAction $action): string => $action->getType(), $itemActions));
+    }
+
+    public function testDocumentsTabsNeedThePermissionToSeeMedia(): void
+    {
+        $this->securityChecker->hasPermission(MediaAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::EDIT)->willReturn(true);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::ADD)->willReturn(true);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::DELETE)->willReturn(true);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(true);
+        $this->securityChecker->hasPermission(ProductAdmin::SECURITY_CONTEXT, PermissionTypes::LIVE)->willReturn(false);
+        $this->securityChecker->hasPermission(ActivityAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)->willReturn(false);
+
+        $viewCollection = new ViewCollection();
+        $this->admin->configureViews($viewCollection);
+
+        $this->assertTrue($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW . '.details'));
+        $this->assertFalse($viewCollection->has(ProductAdmin::EDIT_TABS_VIEW . '.documents'));
+        $this->assertFalse($viewCollection->has(ProductAdmin::VARIANT_EDIT_TABS_VIEW . '.documents'));
     }
 
     public function testVariantDocumentsEditViewListsTheMediaOfTheVariant(): void

@@ -15,7 +15,6 @@ namespace Sulu\Product\Tests\Unit\Domain\Model;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Sulu\Product\Domain\Model\ProductInterface;
@@ -90,20 +89,5 @@ class ProductTest extends TestCase
         self::assertSame(0, $product->getPosition());
         self::assertSame($product, $product->setPosition(7));
         self::assertSame(7, $product->getPosition());
-    }
-
-    public function testFindsTheUnlocalizedDimensionContentOfAStage(): void
-    {
-        $product = new Product();
-        $localizedDraft = $product->createDimensionContent();
-        $localizedDraft->setLocale('en');
-        $localizedDraft->setStage(DimensionContentInterface::STAGE_DRAFT);
-        $unlocalizedDraft = $product->createDimensionContent();
-        $unlocalizedDraft->setStage(DimensionContentInterface::STAGE_DRAFT);
-        $product->addDimensionContent($localizedDraft);
-        $product->addDimensionContent($unlocalizedDraft);
-
-        self::assertSame($unlocalizedDraft, $product->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_DRAFT));
-        self::assertNull($product->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_LIVE));
     }
 }

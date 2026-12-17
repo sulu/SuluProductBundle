@@ -62,9 +62,4 @@ interface ProductInterface extends AuditableInterface, ContentRichEntityInterfac
     public function getPosition(): int;
 
     public function setPosition(int $position): self;
-
-    /**
-     * The current dimension content of the stage that every locale shares, if it is loaded.
-     */
-    public function findUnlocalizedDimensionContent(string $stage): ?ProductDimensionContentInterface;
 }

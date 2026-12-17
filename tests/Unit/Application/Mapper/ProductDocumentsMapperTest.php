@@ -11,7 +11,7 @@ declare(strict_types=1);
  * with this source code in the file LICENSE.
  */
 
-namespace Sulu\Product\Tests\Unit\Application\Media;
+namespace Sulu\Product\Tests\Unit\Application\Mapper;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -21,91 +21,91 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
 use Sulu\Bundle\MediaBundle\Media\Exception\MediaNotFoundException;
-use Sulu\Product\Application\Media\ProductMediaUpdater;
+use Sulu\Product\Application\Mapper\ProductDocumentsMapper;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Webmozart\Assert\InvalidArgumentException;
 
-#[CoversClass(ProductMediaUpdater::class)]
-class ProductMediaUpdaterTest extends TestCase
+#[CoversClass(ProductDocumentsMapper::class)]
+class ProductDocumentsMapperTest extends TestCase
 {
     use ProphecyTrait;
 
     public function testReplacesTheDocumentsOfTheDimensionContent(): void
     {
-        $updater = $this->updater([1, 2, 3]);
+        $mapper = $this->mapper([1, 2, 3]);
         $dimensionContent = new ProductDimensionContent(new Product());
-        $updater->update($dimensionContent, [1, 2]);
+        $mapper->mapDocuments($dimensionContent, [1, 2]);
 
-        $updater->update($dimensionContent, [2, 3]);
+        $mapper->mapDocuments($dimensionContent, [2, 3]);
 
-        $this->assertSame([2, 3], $dimensionContent->getMediaIds());
+        $this->assertSame([2, 3], $dimensionContent->getDocumentIds());
     }
 
     public function testRemovesAllDocumentsForAnEmptyList(): void
     {
-        $updater = $this->updater([1]);
+        $mapper = $this->mapper([1]);
         $dimensionContent = new ProductDimensionContent(new Product());
-        $updater->update($dimensionContent, [1]);
+        $mapper->mapDocuments($dimensionContent, [1]);
 
-        $updater->update($dimensionContent, []);
+        $mapper->mapDocuments($dimensionContent, []);
 
-        $this->assertSame([], $dimensionContent->getMediaIds());
+        $this->assertSame([], $dimensionContent->getDocumentIds());
     }
 
     public function testAcceptsIdsAsNumericStrings(): void
     {
         $dimensionContent = new ProductDimensionContent(new Product());
 
-        $this->updater([5])->update($dimensionContent, ['5']);
+        $this->mapper([5])->mapDocuments($dimensionContent, ['5']);
 
-        $this->assertSame([5], $dimensionContent->getMediaIds());
+        $this->assertSame([5], $dimensionContent->getDocumentIds());
     }
 
     public function testAMediaThatDoesNotExistFailsAndLeavesTheDocumentsUntouched(): void
     {
-        $updater = $this->updater([1]);
+        $mapper = $this->mapper([1]);
         $dimensionContent = new ProductDimensionContent(new Product());
-        $updater->update($dimensionContent, [1]);
+        $mapper->mapDocuments($dimensionContent, [1]);
 
         try {
-            $updater->update($dimensionContent, [1, 99]);
+            $mapper->mapDocuments($dimensionContent, [1, 99]);
             $this->fail('Expected a MediaNotFoundException.');
         } catch (MediaNotFoundException $exception) {
             $this->assertStringContainsString('99', $exception->getMessage());
         }
 
-        $this->assertSame([1], $dimensionContent->getMediaIds());
+        $this->assertSame([1], $dimensionContent->getDocumentIds());
     }
 
     public function testRejectsIdsThatAreNotIntegers(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        $this->updater([1])->update(new ProductDimensionContent(new Product()), ['one']);
+        $this->mapper([1])->mapDocuments(new ProductDimensionContent(new Product()), ['one']);
     }
 
     public function testLoadsOnlyTheMediaThatAreNotLinkedYet(): void
     {
         $repository = $this->repository([1, 2]);
-        $updater = new ProductMediaUpdater($repository->reveal());
+        $mapper = new ProductDocumentsMapper($repository->reveal());
         $dimensionContent = new ProductDimensionContent(new Product());
-        $updater->update($dimensionContent, [1]);
+        $mapper->mapDocuments($dimensionContent, [1]);
 
-        $updater->update($dimensionContent, [1, 2]);
-        $updater->update($dimensionContent, [2, 1]);
+        $mapper->mapDocuments($dimensionContent, [1, 2]);
+        $mapper->mapDocuments($dimensionContent, [2, 1]);
 
         $repository->findBy(['id' => [1]])->shouldHaveBeenCalledOnce();
         $repository->findBy(['id' => [2]])->shouldHaveBeenCalledOnce();
-        $this->assertSame([1, 2], $dimensionContent->getMediaIds());
+        $this->assertSame([1, 2], $dimensionContent->getDocumentIds());
     }
 
     /**
      * @param int[] $existingIds
      */
-    private function updater(array $existingIds): ProductMediaUpdater
+    private function mapper(array $existingIds): ProductDocumentsMapper
     {
-        return new ProductMediaUpdater($this->repository($existingIds)->reveal());
+        return new ProductDocumentsMapper($this->repository($existingIds)->reveal());
     }
 
     /**

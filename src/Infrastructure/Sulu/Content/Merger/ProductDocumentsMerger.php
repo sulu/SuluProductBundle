@@ -16,7 +16,7 @@ namespace Sulu\Product\Infrastructure\Sulu\Content\Merger;
 use Sulu\Content\Application\ContentMerger\Merger\MergerInterface;
 use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 
-class ProductMediasMerger implements MergerInterface
+class ProductDocumentsMerger implements MergerInterface
 {
     public function merge(object $targetObject, object $sourceObject): void
     {
@@ -29,8 +29,8 @@ class ProductMediasMerger implements MergerInterface
             return;
         }
 
-        foreach ($sourceObject->getMedias() as $media) {
-            $targetObject->addMedia($media);
+        foreach ($sourceObject->getDocuments() as $document) {
+            $targetObject->addDocument($document);
         }
     }
 }

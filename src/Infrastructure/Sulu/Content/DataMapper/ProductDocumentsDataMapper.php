@@ -15,13 +15,16 @@ namespace Sulu\Product\Infrastructure\Sulu\Content\DataMapper;
 
 use Sulu\Content\Application\ContentDataMapper\DataMapper\DataMapperInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
-use Sulu\Product\Application\Media\ProductMediaUpdater;
+use Sulu\Product\Application\Mapper\ProductDocumentsMapperInterface;
 use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 
-class ProductMediasDataMapper implements DataMapperInterface
+class ProductDocumentsDataMapper implements DataMapperInterface
 {
+    /**
+     * @param iterable<ProductDocumentsMapperInterface> $productDocumentsMappers
+     */
     public function __construct(
-        private readonly ProductMediaUpdater $productMediaUpdater,
+        private readonly iterable $productDocumentsMappers,
     ) {
     }
 
@@ -34,12 +37,14 @@ class ProductMediasDataMapper implements DataMapperInterface
             return;
         }
 
-        $mediaIds = self::readMediaIds($data);
-        if (null === $mediaIds) {
+        $documentIds = self::readDocumentIds($data);
+        if (null === $documentIds) {
             return;
         }
 
-        $this->productMediaUpdater->update($unlocalizedDimensionContent, $mediaIds);
+        foreach ($this->productDocumentsMappers as $productDocumentsMapper) {
+            $productDocumentsMapper->mapDocuments($unlocalizedDimensionContent, $documentIds);
+        }
     }
 
     /**
@@ -50,7 +55,7 @@ class ProductMediasDataMapper implements DataMapperInterface
      *
      * @return array<array-key, mixed>|null
      */
-    private static function readMediaIds(array $data): ?array
+    private static function readDocumentIds(array $data): ?array
     {
         $details = $data['details'] ?? null;
         $documents = \is_array($details) ? ($details['documents'] ?? null) : null;

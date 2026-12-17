@@ -25,6 +25,7 @@ use Sulu\Component\Rest\RestHelperInterface;
 use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
+use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Infrastructure\Doctrine\DimensionContentQueryEnhancer;
@@ -32,13 +33,14 @@ use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushS
 use Sulu\Product\Application\Message\ApplyWorkflowTransitionProductMessage;
 use Sulu\Product\Application\Message\CopyLocaleProductMessage;
 use Sulu\Product\Application\Message\CreateProductMessage;
-use Sulu\Product\Application\Message\ModifyProductMediasMessage;
+use Sulu\Product\Application\Message\ModifyProductDocumentsMessage;
 use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
 use Sulu\Product\Application\Message\RemoveProductTranslationMessage;
 use Sulu\Product\Application\Message\RestoreProductVersionMessage;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
 use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
@@ -154,9 +156,12 @@ final class ProductController implements SecuredControllerInterface
             $dimensionContent = $this->contentManager->resolve($product, $dimensionAttributes);
         } catch (ContentNotFoundException) {
             // the documents belong to no locale, and the Documents tab adds to them
+            $unlocalizedDraft = (new DimensionContentCollection($product->getDimensionContents(), [], ProductDimensionContent::class))
+                ->getDimensionContent(['locale' => null, 'stage' => DimensionContentInterface::STAGE_DRAFT]);
+
             return new JsonResponse([
                 'template' => ProductInterface::TEMPLATE_TYPE,
-                'medias' => $product->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_DRAFT)?->getMediaIds() ?? [],
+                'medias' => $unlocalizedDraft instanceof ProductDimensionContentInterface ? $unlocalizedDraft->getDocumentIds() : [],
             ]);
         }
 
@@ -244,7 +249,7 @@ final class ProductController implements SecuredControllerInterface
 
         try {
             /** @var ProductDimensionContentInterface $dimensionContent */
-            $dimensionContent = $this->handle(new Envelope(new ModifyProductMediasMessage($id, $mediaIds), [new EnableFlushStamp()]));
+            $dimensionContent = $this->handle(new Envelope(new ModifyProductDocumentsMessage($id, $mediaIds), [new EnableFlushStamp()]));
         } catch (ProductNotFoundException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         } catch (MediaNotFoundException $e) {
@@ -253,7 +258,7 @@ final class ProductController implements SecuredControllerInterface
             return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
         }
 
-        return new JsonResponse(['id' => $id, 'medias' => $dimensionContent->getMediaIds()]);
+        return new JsonResponse(['id' => $id, 'medias' => $dimensionContent->getDocumentIds()]);
     }
 
     public function deleteAction(Request $request, string $id): Response

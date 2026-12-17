@@ -82,7 +82,7 @@ class ProductDimensionContent implements ProductDimensionContentInterface
     /**
      * @var Collection<int, MediaInterface>
      */
-    protected Collection $medias;
+    protected Collection $documents;
 
     protected string $status = self::DEFAULT_STATUS;
 
@@ -97,7 +97,7 @@ class ProductDimensionContent implements ProductDimensionContentInterface
         $this->additionalWebspaces = new ArrayCollection();
         $this->attributes = new ArrayCollection();
         $this->associations = new ArrayCollection();
-        $this->medias = new ArrayCollection();
+        $this->documents = new ArrayCollection();
         $this->created = new \DateTimeImmutable();
         $this->changed = new \DateTimeImmutable();
     }
@@ -370,31 +370,31 @@ class ProductDimensionContent implements ProductDimensionContentInterface
     /**
      * @return Collection<int, MediaInterface>
      */
-    public function getMedias(): Collection
+    public function getDocuments(): Collection
     {
-        return $this->medias;
+        return $this->documents;
     }
 
-    public function getMediaIds(): array
+    public function getDocumentIds(): array
     {
-        $ids = $this->medias->map(static fn (MediaInterface $media): int => $media->getId())->toArray();
+        $ids = $this->documents->map(static fn (MediaInterface $document): int => $document->getId())->toArray();
         \sort($ids);
 
         return $ids;
     }
 
-    public function addMedia(MediaInterface $media): static
+    public function addDocument(MediaInterface $document): static
     {
-        if (!$this->medias->contains($media)) {
-            $this->medias->add($media);
+        if (!$this->documents->contains($document)) {
+            $this->documents->add($document);
         }
 
         return $this;
     }
 
-    public function removeMedia(MediaInterface $media): static
+    public function removeDocument(MediaInterface $document): static
     {
-        $this->medias->removeElement($media);
+        $this->documents->removeElement($document);
 
         return $this;
     }

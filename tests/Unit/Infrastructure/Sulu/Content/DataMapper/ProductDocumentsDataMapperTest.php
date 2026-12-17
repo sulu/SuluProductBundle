@@ -20,13 +20,13 @@ use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaRepositoryInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
-use Sulu\Product\Application\Media\ProductMediaUpdater;
+use Sulu\Product\Application\Mapper\ProductDocumentsMapper;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
-use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductMediasDataMapper;
+use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductDocumentsDataMapper;
 
-#[CoversClass(ProductMediasDataMapper::class)]
-class ProductMediasDataMapperTest extends TestCase
+#[CoversClass(ProductDocumentsDataMapper::class)]
+class ProductDocumentsDataMapperTest extends TestCase
 {
     use ProphecyTrait;
 
@@ -46,8 +46,8 @@ class ProductMediasDataMapperTest extends TestCase
     {
         $this->mapper()->map($this->unlocalized, $this->localized, ['medias' => [3, 1]]);
 
-        $this->assertSame([1, 3], $this->unlocalized->getMediaIds());
-        $this->assertSame([], $this->localized->getMediaIds());
+        $this->assertSame([1, 3], $this->unlocalized->getDocumentIds());
+        $this->assertSame([], $this->localized->getDocumentIds());
     }
 
     public function testTheDocumentsOfTheDetailsWinOverTheMedias(): void
@@ -57,7 +57,7 @@ class ProductMediasDataMapperTest extends TestCase
             'details' => ['documents' => ['ids' => [2]]],
         ]);
 
-        $this->assertSame([2], $this->unlocalized->getMediaIds());
+        $this->assertSame([2], $this->unlocalized->getDocumentIds());
     }
 
     public function testLeavesTheDocumentsWithoutMediasOrDocuments(): void
@@ -67,7 +67,7 @@ class ProductMediasDataMapperTest extends TestCase
 
         $mapper->map($this->unlocalized, $this->localized, ['details' => ['shortDescription' => 'Text']]);
 
-        $this->assertSame([1], $this->unlocalized->getMediaIds());
+        $this->assertSame([1], $this->unlocalized->getDocumentIds());
     }
 
     public function testIgnoresOtherDimensionContents(): void
@@ -76,10 +76,10 @@ class ProductMediasDataMapperTest extends TestCase
 
         $this->mapper()->map($other, $this->localized, ['medias' => [1]]);
 
-        $this->assertSame([], $this->localized->getMediaIds());
+        $this->assertSame([], $this->localized->getDocumentIds());
     }
 
-    private function mapper(): ProductMediasDataMapper
+    private function mapper(): ProductDocumentsDataMapper
     {
         $medias = [];
         foreach ([1, 2, 3] as $id) {
@@ -96,6 +96,6 @@ class ProductMediasDataMapperTest extends TestCase
             return \array_values(\array_intersect_key($medias, \array_flip($criteria['id'])));
         });
 
-        return new ProductMediasDataMapper(new ProductMediaUpdater($repository->reveal()));
+        return new ProductDocumentsDataMapper([new ProductDocumentsMapper($repository->reveal())]);
     }
 }

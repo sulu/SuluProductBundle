@@ -16,7 +16,7 @@ namespace Sulu\Product\Infrastructure\Sulu\Content\Normalizer;
 use Sulu\Content\Application\ContentNormalizer\Normalizer\NormalizerInterface;
 use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 
-class ProductMediasNormalizer implements NormalizerInterface
+class ProductDocumentsNormalizer implements NormalizerInterface
 {
     /**
      * @return string[]
@@ -27,7 +27,7 @@ class ProductMediasNormalizer implements NormalizerInterface
             return [];
         }
 
-        return ['medias', 'mediaIds'];
+        return ['documents', 'documentIds'];
     }
 
     /**
@@ -41,7 +41,7 @@ class ProductMediasNormalizer implements NormalizerInterface
             return $normalizedData;
         }
 
-        $normalizedData['medias'] = $object->getMediaIds();
+        $normalizedData['medias'] = $object->getDocumentIds();
 
         return $normalizedData;
     }

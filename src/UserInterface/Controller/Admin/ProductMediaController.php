@@ -22,10 +22,13 @@ use Sulu\Component\Rest\ListBuilder\FieldDescriptorInterface;
 use Sulu\Component\Rest\ListBuilder\Metadata\FieldDescriptorFactoryInterface;
 use Sulu\Component\Security\Authentication\UserInterface;
 use Sulu\Component\Security\SecuredControllerInterface;
+use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushStamp;
-use Sulu\Product\Application\Message\ModifyProductMediasMessage;
+use Sulu\Product\Application\Message\ModifyProductDocumentsMessage;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
+use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductAdmin;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -44,6 +47,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final class ProductMediaController implements SecuredControllerInterface
 {
     private const MEDIA_ENTITY_KEY = 'product_media';
+
+    private const DOCUMENTS_DIMENSION = ['locale' => null, 'stage' => DimensionContentInterface::STAGE_DRAFT];
 
     /**
      * @param class-string $productClass
@@ -98,7 +103,7 @@ final class ProductMediaController implements SecuredControllerInterface
                 ),
                 self::MEDIA_ENTITY_KEY => new DoctrineJoinDescriptor(
                     self::MEDIA_ENTITY_KEY,
-                    $this->dimensionContentClass . '.medias',
+                    $this->dimensionContentClass . '.documents',
                     self::MEDIA_ENTITY_KEY . '.id = ' . $this->mediaClass . '.id',
                     DoctrineJoinDescriptor::JOIN_METHOD_INNER,
                 ),
@@ -135,14 +140,18 @@ final class ProductMediaController implements SecuredControllerInterface
         $productUuid = (string) $request->query->get('contactId', '');
 
         try {
-            $product = $this->productRepository->getOneBy(['uuid' => $productUuid]);
+            $product = $this->productRepository->getOneBy(['uuid' => $productUuid], [
+                ProductRepositoryInterface::SELECT_PRODUCT_CONTENT => ['selects' => [], 'dimensionAttributes' => self::DOCUMENTS_DIMENSION],
+            ]);
         } catch (ProductNotFoundException $e) {
             $exception = new EntityNotFoundException($e->getModel(), $productUuid, $e);
 
             return new JsonResponse($exception->toArray(), 404);
         }
 
-        $currentMediaIds = $product->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_DRAFT)?->getMediaIds() ?? [];
+        $dimensionContent = (new DimensionContentCollection($product->getDimensionContents(), [], ProductDimensionContent::class))
+            ->getDimensionContent(self::DOCUMENTS_DIMENSION);
+        $currentMediaIds = $dimensionContent instanceof ProductDimensionContentInterface ? $dimensionContent->getDocumentIds() : [];
         $mediaIds = \array_values(\array_diff($currentMediaIds, [$id]));
 
         if (\count($mediaIds) === \count($currentMediaIds)) {
@@ -152,7 +161,7 @@ final class ProductMediaController implements SecuredControllerInterface
         }
 
         $this->messageBus->dispatch(
-            new Envelope(new ModifyProductMediasMessage($productUuid, $mediaIds), [new EnableFlushStamp()]),
+            new Envelope(new ModifyProductDocumentsMessage($productUuid, $mediaIds), [new EnableFlushStamp()]),
         );
 
         return new Response('', 204);

@@ -27,6 +27,7 @@ use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
+use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Infrastructure\Doctrine\DimensionContentQueryEnhancer;
@@ -38,6 +39,8 @@ use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
+use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Sulu\Product\Domain\Model\ProductFamilyInterface;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductAttributeValueRepositoryInterface;
@@ -204,9 +207,12 @@ final class ProductVariantController implements SecuredControllerInterface
         try {
             $dimensionContent = $this->contentManager->resolve($variant, $dimensionAttributes);
         } catch (ContentNotFoundException) {
+            $unlocalizedDraft = (new DimensionContentCollection($variant->getDimensionContents(), [], ProductDimensionContent::class))
+                ->getDimensionContent(['locale' => null, 'stage' => DimensionContentInterface::STAGE_DRAFT]);
+
             return new JsonResponse([
                 'template' => ProductInterface::TEMPLATE_TYPE,
-                'medias' => $variant->findUnlocalizedDimensionContent(DimensionContentInterface::STAGE_DRAFT)?->getMediaIds() ?? [],
+                'medias' => $unlocalizedDraft instanceof ProductDimensionContentInterface ? $unlocalizedDraft->getDocumentIds() : [],
             ]);
         }
 

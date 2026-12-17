@@ -108,16 +108,16 @@ interface ProductDimensionContentInterface extends DimensionContentInterface, Ex
      *
      * @return Collection<int, MediaInterface>
      */
-    public function getMedias(): Collection;
+    public function getDocuments(): Collection;
 
     /**
      * @return int[] ids of the documents, ascending
      */
-    public function getMediaIds(): array;
+    public function getDocumentIds(): array;
 
-    public function addMedia(MediaInterface $media): static;
+    public function addDocument(MediaInterface $document): static;
 
-    public function removeMedia(MediaInterface $media): static;
+    public function removeDocument(MediaInterface $document): static;
 
     public function getStatus(): string;
 

@@ -13,14 +13,14 @@ declare(strict_types=1);
 
 namespace Sulu\Product\Application\Message;
 
-class ModifyProductMediasMessage
+class ModifyProductDocumentsMessage
 {
     /**
-     * @param array<array-key, mixed> $mediaIds
+     * @param array<array-key, mixed> $documentIds
      */
     public function __construct(
         private readonly string $uuid,
-        private readonly array $mediaIds,
+        private readonly array $documentIds,
     ) {
     }
 
@@ -32,8 +32,8 @@ class ModifyProductMediasMessage
     /**
      * @return array<array-key, mixed>
      */
-    public function getMediaIds(): array
+    public function getDocumentIds(): array
     {
-        return $this->mediaIds;
+        return $this->documentIds;
     }
 }

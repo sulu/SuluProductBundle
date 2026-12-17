@@ -19,52 +19,52 @@ use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
-use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductMediasMerger;
+use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductDocumentsMerger;
 
-#[CoversClass(ProductMediasMerger::class)]
-final class ProductMediasMergerTest extends TestCase
+#[CoversClass(ProductDocumentsMerger::class)]
+final class ProductDocumentsMergerTest extends TestCase
 {
     use ProphecyTrait;
 
-    public function testMergesTheMediasOfTheSource(): void
+    public function testMergesTheDocumentsOfTheSource(): void
     {
         $source = new ProductDimensionContent(new Product());
-        $source->addMedia($this->media(7))->addMedia($this->media(2));
+        $source->addDocument($this->media(7))->addDocument($this->media(2));
         $target = new ProductDimensionContent(new Product());
 
-        (new ProductMediasMerger())->merge($target, $source);
+        (new ProductDocumentsMerger())->merge($target, $source);
 
-        $this->assertSame([2, 7], $target->getMediaIds());
+        $this->assertSame([2, 7], $target->getDocumentIds());
     }
 
     public function testIgnoresALocalizedSource(): void
     {
         $source = new ProductDimensionContent(new Product());
         $source->setLocale('en');
-        $source->addMedia($this->media(7));
+        $source->addDocument($this->media(7));
         $target = new ProductDimensionContent(new Product());
 
-        (new ProductMediasMerger())->merge($target, $source);
+        (new ProductDocumentsMerger())->merge($target, $source);
 
-        $this->assertSame([], $target->getMediaIds());
+        $this->assertSame([], $target->getDocumentIds());
     }
 
     public function testIgnoresOtherObjects(): void
     {
         $target = new ProductDimensionContent(new Product());
 
-        (new ProductMediasMerger())->merge($target, new \stdClass());
+        (new ProductDocumentsMerger())->merge($target, new \stdClass());
 
-        $this->assertSame([], $target->getMediaIds());
+        $this->assertSame([], $target->getDocumentIds());
     }
 
     public function testIgnoresOtherTargets(): void
     {
         $source = new ProductDimensionContent(new Product());
-        $source->addMedia($this->media(7));
+        $source->addDocument($this->media(7));
         $target = new \stdClass();
 
-        (new ProductMediasMerger())->merge($target, $source);
+        (new ProductDocumentsMerger())->merge($target, $source);
 
         $this->assertEquals(new \stdClass(), $target);
     }
