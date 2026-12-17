@@ -88,6 +88,7 @@ final class ProductResolverAssociationsTest extends ProductResolverTestCase
         $alternativeView = ContentView::create(['resolved-alternative'], []);
         $suitableView = ContentView::create([], []);
 
+        $this->metadataResolver->resolveItems(Argument::that(static fn (array $items): bool => ['documents'] === \array_keys($items)), ['documents' => ['ids' => []]], 'en')->willReturn([]);
         $this->metadataResolver->resolveItems(
             ['alternative' => $alternativeField, 'suitable' => $suitableField],
             ['alternative' => [$target->getUuid()], 'suitable' => []],

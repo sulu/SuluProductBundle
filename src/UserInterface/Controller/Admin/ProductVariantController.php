@@ -27,6 +27,7 @@ use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
+use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Infrastructure\Doctrine\DimensionContentQueryEnhancer;
@@ -38,6 +39,8 @@ use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
+use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Sulu\Product\Domain\Model\ProductFamilyInterface;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductAttributeValueRepositoryInterface;
@@ -67,6 +70,11 @@ use Webmozart\Assert\InvalidArgumentException;
 final class ProductVariantController implements SecuredControllerInterface
 {
     use HandleTrait;
+
+    /**
+     * The default of `{parentId}` in the routes of a single variant, for a request that knows only the variant.
+     */
+    private const NO_PARENT = '-';
 
     private const SAVE_ACTIONS = [
         'draft',
@@ -185,6 +193,11 @@ final class ProductVariantController implements SecuredControllerInterface
             return new JsonResponse($exception->toArray(), 404);
         }
 
+        // The resource tabs of the Documents tab load the variant without its parent, see `defaults` of the route.
+        if (self::NO_PARENT === $parentId) {
+            $parentId = $variant->getParent()?->getUuid() ?? $parentId;
+        }
+
         if ($parentId !== $variant->getParent()?->getUuid()) {
             $exception = new EntityNotFoundException(ProductInterface::class, $id);
 
@@ -194,7 +207,13 @@ final class ProductVariantController implements SecuredControllerInterface
         try {
             $dimensionContent = $this->contentManager->resolve($variant, $dimensionAttributes);
         } catch (ContentNotFoundException) {
-            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE]);
+            $unlocalizedDraft = (new DimensionContentCollection($variant->getDimensionContents(), [], ProductDimensionContent::class))
+                ->getDimensionContent(['locale' => null, 'stage' => DimensionContentInterface::STAGE_DRAFT]);
+
+            return new JsonResponse([
+                'template' => ProductInterface::TEMPLATE_TYPE,
+                'medias' => $unlocalizedDraft instanceof ProductDimensionContentInterface ? $unlocalizedDraft->getDocumentIds() : [],
+            ]);
         }
 
         $normalizedContent = $this->contentManager->normalize($dimensionContent);
@@ -436,6 +455,8 @@ final class ProductVariantController implements SecuredControllerInterface
     private function buildData(Request $request, string $parentId, ProductFamilyInterface $family): array
     {
         $requestData = $request->request->all();
+        // The Documents tab sets them, a form still open in another browser tab would bring back its own copy.
+        unset($requestData['medias']);
 
         $data = \array_replace(
             $requestData,

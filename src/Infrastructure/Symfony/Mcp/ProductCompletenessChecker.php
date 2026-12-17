@@ -66,6 +66,10 @@ final readonly class ProductCompletenessChecker
                 }
             }
 
+            if (self::isEmpty($normalized['medias'] ?? null)) {
+                $recommendations[] = self::mediaRecommendation('details', 'documents', true);
+            }
+
             $missingLocales = $this->missingLocales($product, $locale);
             if ([] !== $missingLocales) {
                 $recommendations[] = \sprintf(
@@ -108,6 +112,10 @@ final readonly class ProductCompletenessChecker
             if (self::isEmptyMedia($details[$field] ?? null)) {
                 $recommendations[] = self::mediaRecommendation('details', $field, $multiple);
             }
+        }
+
+        if (self::isEmpty($normalized['medias'] ?? null)) {
+            $recommendations[] = self::mediaRecommendation('details', 'documents', true);
         }
 
         $excerpt = \is_array($normalized['excerpt'] ?? null) ? $normalized['excerpt'] : [];

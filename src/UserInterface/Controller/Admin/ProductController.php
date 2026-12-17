@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Sulu\Product\UserInterface\Controller\Admin;
 
+use Sulu\Bundle\MediaBundle\Media\Exception\MediaNotFoundException;
 use Sulu\Component\Rest\Exception\EntityNotFoundException;
 use Sulu\Component\Rest\ListBuilder\Doctrine\DoctrineListBuilder;
 use Sulu\Component\Rest\ListBuilder\Doctrine\DoctrineListBuilderFactoryInterface;
@@ -24,6 +25,7 @@ use Sulu\Component\Rest\RestHelperInterface;
 use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
+use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Infrastructure\Doctrine\DimensionContentQueryEnhancer;
@@ -31,12 +33,15 @@ use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushS
 use Sulu\Product\Application\Message\ApplyWorkflowTransitionProductMessage;
 use Sulu\Product\Application\Message\CopyLocaleProductMessage;
 use Sulu\Product\Application\Message\CreateProductMessage;
+use Sulu\Product\Application\Message\ModifyProductDocumentsMessage;
 use Sulu\Product\Application\Message\ModifyProductMessage;
 use Sulu\Product\Application\Message\RemoveProductMessage;
 use Sulu\Product\Application\Message\RemoveProductTranslationMessage;
 use Sulu\Product\Application\Message\RestoreProductVersionMessage;
 use Sulu\Product\Domain\Exception\ProductNotFoundException;
 use Sulu\Product\Domain\Exception\RequiredProductAttributeMissingException;
+use Sulu\Product\Domain\Model\ProductDimensionContent;
+use Sulu\Product\Domain\Model\ProductDimensionContentInterface;
 use Sulu\Product\Domain\Model\ProductInterface;
 use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Infrastructure\Sulu\Admin\ProductAdmin;
@@ -150,7 +155,14 @@ final class ProductController implements SecuredControllerInterface
         try {
             $dimensionContent = $this->contentManager->resolve($product, $dimensionAttributes);
         } catch (ContentNotFoundException) {
-            return new JsonResponse(['template' => ProductInterface::TEMPLATE_TYPE]);
+            // the documents belong to no locale, and the Documents tab adds to them
+            $unlocalizedDraft = (new DimensionContentCollection($product->getDimensionContents(), [], ProductDimensionContent::class))
+                ->getDimensionContent(['locale' => null, 'stage' => DimensionContentInterface::STAGE_DRAFT]);
+
+            return new JsonResponse([
+                'template' => ProductInterface::TEMPLATE_TYPE,
+                'medias' => $unlocalizedDraft instanceof ProductDimensionContentInterface ? $unlocalizedDraft->getDocumentIds() : [],
+            ]);
         }
 
         $normalizedContent = $this->contentManager->normalize($dimensionContent);
@@ -199,11 +211,12 @@ final class ProductController implements SecuredControllerInterface
 
     public function putAction(Request $request, string $id): Response
     {
+        $submitted = $request->request->all();
+        // The Documents tab sets them, a form still open in another browser tab would bring back its own copy.
+        unset($submitted['medias']);
+
         /** @var ModifyProductMessageData $data */
-        $data = \array_replace(
-            $request->request->all(),
-            ['locale' => $this->getLocale($request)],
-        );
+        $data = \array_replace($submitted, ['locale' => $this->getLocale($request)]);
 
         $message = new ModifyProductMessage(['uuid' => $id], $data);
 
@@ -220,6 +233,32 @@ final class ProductController implements SecuredControllerInterface
         $this->handleAction($request, $id);
 
         return $this->getAction($request, $id);
+    }
+
+    /**
+     * Replaces the draft documents of the product with `medias`, the list of media ids the
+     * `sulu_contact.add_media` toolbar action of the Documents tab sends. Publishing takes them live.
+     */
+    public function patchAction(Request $request, string $id): Response
+    {
+        $mediaIds = $request->request->all()['medias'] ?? null;
+
+        if (!\is_array($mediaIds)) {
+            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
+        }
+
+        try {
+            /** @var ProductDimensionContentInterface $dimensionContent */
+            $dimensionContent = $this->handle(new Envelope(new ModifyProductDocumentsMessage($id, $mediaIds), [new EnableFlushStamp()]));
+        } catch (ProductNotFoundException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        } catch (MediaNotFoundException $e) {
+            return new JsonResponse(['detail' => $e->getMessage()], 404);
+        } catch (InvalidArgumentException) {
+            return new JsonResponse(['detail' => 'The "medias" must be a list of media ids.'], 400);
+        }
+
+        return new JsonResponse(['id' => $id, 'medias' => $dimensionContent->getDocumentIds()]);
     }
 
     public function deleteAction(Request $request, string $id): Response

@@ -2,7 +2,7 @@
 
 ## Database migrations
 
-The bundle ships Doctrine migrations for data it changes itself, under the namespace
+The bundle ships Doctrine migrations for the tables and data it changes itself, under the namespace
 `Sulu\Product\Migrations`. They are registered when `doctrine/doctrine-migrations-bundle` is
 enabled. After an update, run `bin/console doctrine:migrations:migrate` and clear the cache.
 
@@ -38,6 +38,17 @@ every key the project does not set.
 The same field is added invisibly to every product template, because `RoutableDataMapper` of the
 content package reads the route property off the template metadata. A template declaring its own
 `url` property keeps it and only receives the configured type and params.
+
+## Product documents
+
+The documents of a product or variant are media linked to its unlocalized content in the
+`pr_product_dimension_content_documents` table, which the migration `Version20261217120000` creates. They are managed on
+its Documents tab, a list like the Documents tab of contacts and accounts, which users see with the permission to view
+media. They apply to every locale. The tab changes the draft, and publishing takes the documents live.
+Discarding the draft of a locale resets them to the published documents.
+A service implementing `ProductDocumentsMapperInterface` is called whenever the documents are set.
+`sulu_product_create`, `sulu_product_update` and `sulu_product_variant_update` still take them as
+`details.documents.ids`, and the website resolves them as `product.documents`.
 
 ## Main category
 

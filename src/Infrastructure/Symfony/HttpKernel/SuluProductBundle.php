@@ -37,6 +37,8 @@ use Sulu\Product\Application\AttributeType\TextSingleLineAttributeType;
 use Sulu\Product\Application\Mapper\AttributeMapper;
 use Sulu\Product\Application\Mapper\AttributeMapperInterface;
 use Sulu\Product\Application\Mapper\ProductContentMapper;
+use Sulu\Product\Application\Mapper\ProductDocumentsMapper;
+use Sulu\Product\Application\Mapper\ProductDocumentsMapperInterface;
 use Sulu\Product\Application\Mapper\ProductFamilyMapper;
 use Sulu\Product\Application\Mapper\ProductFamilyMapperInterface;
 use Sulu\Product\Application\Mapper\ProductMapperInterface;
@@ -49,6 +51,7 @@ use Sulu\Product\Application\MessageHandler\CreateProductFamilyMessageHandler;
 use Sulu\Product\Application\MessageHandler\CreateProductMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyAttributeGroupMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyAttributeMessageHandler;
+use Sulu\Product\Application\MessageHandler\ModifyProductDocumentsMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyProductFamilyMessageHandler;
 use Sulu\Product\Application\MessageHandler\ModifyProductMessageHandler;
 use Sulu\Product\Application\MessageHandler\RemoveAttributeGroupMessageHandler;
@@ -136,13 +139,16 @@ use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\AdditionalWebspacesDataM
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductAssociationsDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductAttributesDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductDetailsDataMapper;
+use Sulu\Product\Infrastructure\Sulu\Content\DataMapper\ProductDocumentsDataMapper;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\AdditionalWebspacesMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductAssociationsMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductAttributesMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductDetailsMerger;
+use Sulu\Product\Infrastructure\Sulu\Content\Merger\ProductDocumentsMerger;
 use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductAssociationsNormalizer;
 use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductAttributesNormalizer;
 use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductDetailsNormalizer;
+use Sulu\Product\Infrastructure\Sulu\Content\Normalizer\ProductDocumentsNormalizer;
 use Sulu\Product\Infrastructure\Sulu\Content\PageTreeProductSmartContentProvider;
 use Sulu\Product\Infrastructure\Sulu\Content\ProductLinkProvider;
 use Sulu\Product\Infrastructure\Sulu\Content\ProductSmartContentProvider;
@@ -221,6 +227,7 @@ use Sulu\Product\UserInterface\Controller\Admin\MeasurementFamilyController;
 use Sulu\Product\UserInterface\Controller\Admin\MeasurementUnitController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductFamilyController;
+use Sulu\Product\UserInterface\Controller\Admin\ProductMediaController;
 use Sulu\Product\UserInterface\Controller\Admin\ProductVariantController;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -547,6 +554,9 @@ final class SuluProductBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(ProductMapperInterface::class)
             ->addTag('sulu_product.product_mapper');
 
+        $builder->registerForAutoconfiguration(ProductDocumentsMapperInterface::class)
+            ->addTag('sulu_product.product_documents_mapper');
+
         // Built-in attribute types; the priority sets their order in the type select
         $services->set('sulu_product.attribute_type_number')
             ->class(NumberAttributeType::class)
@@ -616,6 +626,13 @@ final class SuluProductBundle extends AbstractBundle
             ])
             ->tag('sulu_product.product_mapper', ['priority' => 10]);
 
+        $services->set('sulu_product.product_documents_mapper')
+            ->class(ProductDocumentsMapper::class)
+            ->args([
+                new Reference('sulu.repository.media'),
+            ])
+            ->tag('sulu_product.product_documents_mapper');
+
         // Message Handler services
         $services->set('sulu_product.create_product_handler')
             ->class(CreateProductMessageHandler::class)
@@ -633,6 +650,15 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_product.product_repository'),
                 tagged_iterator('sulu_product.product_mapper'),
                 new Reference('sulu_activity.domain_event_collector'),
+            ])
+            ->tag('messenger.message_handler');
+
+        $services->set('sulu_product.modify_product_documents_handler')
+            ->class(ModifyProductDocumentsMessageHandler::class)
+            ->args([
+                new Reference('sulu_product.product_repository'),
+                tagged_iterator('sulu_product.product_documents_mapper'),
+                new Reference('sulu_content.content_workflow'),
             ])
             ->tag('messenger.message_handler');
 
@@ -735,6 +761,13 @@ final class SuluProductBundle extends AbstractBundle
             ])
             ->tag('sulu_content.data_mapper');
 
+        $services->set('sulu_product.product_documents_data_mapper')
+            ->class(ProductDocumentsDataMapper::class)
+            ->args([
+                tagged_iterator('sulu_product.product_documents_mapper'),
+            ])
+            ->tag('sulu_content.data_mapper');
+
         $services->set('sulu_product.product_details_merger')
             ->class(ProductDetailsMerger::class)
             ->tag('sulu_content.merger');
@@ -745,6 +778,10 @@ final class SuluProductBundle extends AbstractBundle
 
         $services->set('sulu_product.product_associations_merger')
             ->class(ProductAssociationsMerger::class)
+            ->tag('sulu_content.merger');
+
+        $services->set('sulu_product.product_documents_merger')
+            ->class(ProductDocumentsMerger::class)
             ->tag('sulu_content.merger');
 
         $services->set('sulu_product.product_details_normalizer')
@@ -763,6 +800,10 @@ final class SuluProductBundle extends AbstractBundle
             ->args([
                 new Reference('sulu_product.association_type_registry'),
             ])
+            ->tag('sulu_content.normalizer');
+
+        $services->set('sulu_product.product_documents_normalizer')
+            ->class(ProductDocumentsNormalizer::class)
             ->tag('sulu_content.normalizer');
 
         $services->set('sulu_product.webspace_settings_configuration_resolver')
@@ -1204,6 +1245,22 @@ final class SuluProductBundle extends AbstractBundle
                 new Reference('sulu_core.list_builder.field_descriptor_factory'),
                 new Reference('sulu_core.doctrine_list_builder_factory'),
                 new Reference('sulu_core.doctrine_rest_helper'),
+            ])
+            ->tag('sulu.context', ['context' => 'admin']);
+
+        $services->set('sulu_product.admin_product_media_controller')
+            ->class(ProductMediaController::class)
+            ->public()
+            ->args([
+                new Reference('sulu_product.product_repository'),
+                new Reference('sulu_message_bus'),
+                new Reference('security.token_storage'),
+                new Reference('sulu_media.media_list_builder_factory'),
+                new Reference('sulu_media.media_list_representation_factory'),
+                new Reference('sulu_core.list_builder.field_descriptor_factory'),
+                '%sulu.model.product.class%',
+                '%sulu.model.product_content.class%',
+                '%sulu.model.media.class%',
             ])
             ->tag('sulu.context', ['context' => 'admin']);
 
@@ -1909,6 +1966,13 @@ final class SuluProductBundle extends AbstractBundle
                             // Deep links, e.g. in notifications, open the product edit view.
                             'views' => [
                                 'detail' => ProductAdmin::EDIT_TABS_VIEW,
+                            ],
+                        ],
+                        // The core toolbar actions of the Documents tab list and delete it, the way they do for contacts.
+                        'product_media' => [
+                            'routes' => [
+                                'list' => 'sulu_product.get_product_medias',
+                                'detail' => 'sulu_product.delete_product_media',
                             ],
                         ],
                         ProductInterface::LIST_KEY_VERSIONS => [

@@ -87,6 +87,14 @@ class ProductResolverDetailsTest extends ProductResolverTestCase
             ->willReturn($formMetadata);
     }
 
+    private function media(int $id): MediaInterface
+    {
+        $media = $this->prophesize(MediaInterface::class);
+        $media->getId()->willReturn($id);
+
+        return $media->reveal();
+    }
+
     private function makeDimensionContent(mixed $details = []): ProductDimensionContent
     {
         $dimensionContent = new ProductDimensionContent(new Product());
@@ -308,11 +316,11 @@ class ProductResolverDetailsTest extends ProductResolverTestCase
         self::assertNull($imageView->getView()['id']);
     }
 
-    public function testResolvesDocumentsThroughMediaSelectionPropertyResolver(): void
+    public function testResolvesTheDocumentsThroughMediaSelectionPropertyResolver(): void
     {
-        $this->givenFormMetadata(['details/documents' => 'media_selection']);
-
-        $dc = $this->makeDimensionContent(['documents' => ['ids' => [7, 9]]]);
+        $dc = $this->makeDimensionContent();
+        $dc->addDocument($this->media(9));
+        $dc->addDocument($this->media(7));
 
         $resolvables = $this->contentViewAt($dc, 'documents')->getContent();
         self::assertIsArray($resolvables);
@@ -331,11 +339,28 @@ class ProductResolverDetailsTest extends ProductResolverTestCase
 
     public function testResolvesEmptyDocuments(): void
     {
-        $this->givenFormMetadata(['details/documents' => 'media_selection']);
-
         $documentsView = $this->contentViewAt($this->makeDimensionContent(), 'documents');
 
         self::assertSame([], $documentsView->getContent());
+    }
+
+    public function testDocumentsAreOnlyResolvedWhenRequested(): void
+    {
+        $dc = $this->makeDimensionContent();
+        $dc->addDocument($this->media(7));
+
+        $content = $this->resolver->resolve($dc, ['title' => 'title']);
+
+        self::assertInstanceOf(ContentView::class, $content);
+        self::assertIsArray($content->getContent());
+        self::assertArrayNotHasKey('documents', $content->getContent());
+    }
+
+    public function testDocumentsInTheDetailsDataAreNotResolved(): void
+    {
+        $dc = $this->makeDimensionContent(['documents' => ['ids' => [5]]]);
+
+        self::assertSame([], $this->contentViewAt($dc, 'documents')->getContent());
     }
 
     public function testResolvesProjectDefinedBucketField(): void

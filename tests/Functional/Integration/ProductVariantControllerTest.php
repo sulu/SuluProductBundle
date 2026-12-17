@@ -1832,7 +1832,7 @@ class ProductVariantControllerTest extends SuluTestCase
         $response = $this->client->getResponse();
         $this->assertHttpStatusCode(200, $response);
         $this->assertSame(
-            ['template' => ProductInterface::TEMPLATE_TYPE],
+            ['template' => ProductInterface::TEMPLATE_TYPE, 'medias' => []],
             \json_decode((string) $response->getContent(), true),
         );
     }

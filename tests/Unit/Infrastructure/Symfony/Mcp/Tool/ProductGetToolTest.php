@@ -98,6 +98,7 @@ final class ProductGetToolTest extends TestCase
             'excerptCategories' => [1],
             'excerptTags' => [2],
             'seo' => ['title' => 'Shirt', 'description' => 'A shirt'],
+            'medias' => [4],
         ]);
 
         $result = $this->tool->getProduct('en', 'product-uuid');

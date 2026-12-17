@@ -406,6 +406,7 @@ final class ProductUpdateToolTest extends TestCase
             'excerptCategories' => [1],
             'excerptTags' => [2],
             'seo' => ['title' => 'Shirt', 'description' => 'A shirt'],
+            'medias' => [4],
         ]);
 
         $result = $this->tool->updateProduct('uuid-1', 'en', title: 'Shirt');

@@ -13,6 +13,7 @@ namespace Sulu\Product\Domain\Model;
 
 use Doctrine\Common\Collections\Collection;
 use Sulu\Bundle\CategoryBundle\Entity\CategoryInterface;
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Content\Domain\Model\AuditableInterface;
 use Sulu\Content\Domain\Model\AuthorInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -101,6 +102,22 @@ interface ProductDimensionContentInterface extends DimensionContentInterface, Ex
      * @return ProductAssociationInterface[]
      */
     public function getAssociationsByType(string $type): array;
+
+    /**
+     * The documents of the product, kept on the unlocalized dimension content.
+     *
+     * @return Collection<int, MediaInterface>
+     */
+    public function getDocuments(): Collection;
+
+    /**
+     * @return int[] ids of the documents, ascending
+     */
+    public function getDocumentIds(): array;
+
+    public function addDocument(MediaInterface $document): static;
+
+    public function removeDocument(MediaInterface $document): static;
 
     public function getStatus(): string;
 

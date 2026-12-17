@@ -368,12 +368,8 @@ class ProductResolver implements ResolverInterface
     ): array {
         $formMetadata = $this->formMetadataLoader->getMetadata(ProductInterface::FORM_KEY, $locale, []);
 
-        if (!$formMetadata instanceof FormMetadata) {
-            return [];
-        }
-
         $items = [];
-        foreach ($formMetadata->getFlatFieldMetadata() as $property) {
+        foreach ($formMetadata instanceof FormMetadata ? $formMetadata->getFlatFieldMetadata() : [] as $property) {
             $parts = \explode('/', $property->getName(), 2);
             if ('details' !== $parts[0] || !isset($parts[1])) {
                 continue;
@@ -384,6 +380,14 @@ class ProductResolver implements ResolverInterface
         }
 
         $data = $dimensionContent->getDetailsData();
+
+        // Resolving the documents loads their media, which a reference without them does not need.
+        if (null === $requested || \in_array('documents', $requested, true)) {
+            $documentsField = new FieldMetadata('details/documents');
+            $documentsField->setType('media_selection');
+            $items['documents'] = $documentsField;
+            $data['documents'] = ['ids' => $dimensionContent->getDocumentIds()];
+        }
 
         // Filtered before resolving: an unrequested field must not reach its property resolver.
         if (null !== $requested) {
@@ -402,6 +406,10 @@ class ProductResolver implements ResolverInterface
 
             $items = $selectedItems;
             $data = $selectedData;
+        }
+
+        if ([] === $items) {
+            return [];
         }
 
         return $this->metadataResolver->resolveItems($items, $data, $locale);

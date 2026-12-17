@@ -57,7 +57,7 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $checker = CompletenessCheckerFactory::create(null, ['en']);
 
-        $text = \implode("\n", $checker->check($this->productWithLocales(['en']), ['title' => 'Shirt'], 'en'));
+        $text = \implode("\n", $checker->check($this->productWithLocales(['en']), ['title' => 'Shirt', 'medias' => [4]], 'en'));
 
         $this->assertStringNotContainsString('details.', $text);
         $this->assertStringNotContainsString('excerpt.image', $text);
@@ -67,7 +67,8 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $checker = CompletenessCheckerFactory::create($this->mediaProvider(), ['en']);
         $data = $this->completeData();
-        $data['details'] = ['image' => ['id' => null], 'documents' => ['ids' => []]];
+        $data['details'] = ['image' => ['id' => null]];
+        $data['medias'] = [];
 
         $recommendations = $checker->check($this->productWithLocales(['en']), $data, 'en');
 
@@ -104,7 +105,7 @@ final class ProductCompletenessCheckerTest extends TestCase
         $variant = $this->productWithLocales(['en']);
         $variant->setType(ProductInterface::TYPE_VARIANT);
 
-        $this->assertSame([], $checker->check($variant, ['code' => 'V-1'], 'en'));
+        $this->assertSame([], $checker->check($variant, ['code' => 'V-1', 'medias' => [4]], 'en'));
     }
 
     public function testAVariantGetsCodeUrlLocaleAndDetailsHintsButNoContentHints(): void
@@ -131,7 +132,7 @@ final class ProductCompletenessCheckerTest extends TestCase
         $variant = $this->productWithLocales(['en']);
         $variant->setType(ProductInterface::TYPE_VARIANT);
 
-        $this->assertSame([], $checker->check($variant, ['code' => 'V-1', 'url' => '/products/v-1'], 'en'));
+        $this->assertSame([], $checker->check($variant, ['code' => 'V-1', 'url' => '/products/v-1', 'medias' => [4]], 'en'));
     }
 
     public function testLocalesFromTheUnlocalizedDimensionCountAsContent(): void
@@ -207,7 +208,8 @@ final class ProductCompletenessCheckerTest extends TestCase
             'excerptCategories' => [1],
             'excerptTags' => [2],
             'seo' => ['title' => 'Shirt', 'description' => 'A shirt'],
-            'details' => ['image' => ['id' => 3], 'documents' => ['ids' => [4]]],
+            'details' => ['image' => ['id' => 3]],
+            'medias' => [4],
             'excerpt' => ['image' => ['id' => 5]],
         ];
     }
@@ -232,7 +234,6 @@ final class ProductCompletenessCheckerTest extends TestCase
     {
         $details = new FormMetadata();
         $details->addItem($this->field('details/image', 'single_media_selection'));
-        $details->addItem($this->field('details/documents', 'media_selection'));
         $details->addItem($this->field('details/shortDescription', 'text_editor'));
 
         $excerpt = new FormMetadata();

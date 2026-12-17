@@ -73,5 +73,16 @@
             </cascade>
         </one-to-many>
 
+        <many-to-many field="documents" target-entity="Sulu\Bundle\MediaBundle\Entity\MediaInterface">
+            <join-table name="pr_product_dimension_content_documents">
+                <join-columns>
+                    <join-column name="dimension_content_id" referenced-column-name="id" on-delete="CASCADE"/>
+                </join-columns>
+                <inverse-join-columns>
+                    <join-column name="media_id" referenced-column-name="id" on-delete="CASCADE"/>
+                </inverse-join-columns>
+            </join-table>
+        </many-to-many>
+
     </mapped-superclass>
 </doctrine-mapping>
