@@ -79,9 +79,9 @@ With `per_product` the product with variants owns the route, edited on its detai
 variant has none: the field is removed from the variant overlay and the route guard drops a
 variant's route. A variant is reached as `<product URL>?variant=<code>`, which renders the product
 with the variant as `product.currentVariant`. `query_parameter` renames the parameter. Without the
-parameter, or with a code that names no published variant of the product, the page renders the
-product with `currentVariant` null. The bundle generates no `?variant=` URL: building the link to a
-variant is up to the project.
+parameter, or with a code that names no published variant of the product, `currentVariant` is the
+product's first published variant, as in the admin preview. The bundle generates no `?variant=` URL:
+building the link to a variant is up to the project.
 
 The MCP tools follow the mode: the create and update tools complete the URL of a product with
 variants and warn when it has none, the variant create tool ignores `url` and says so, and the

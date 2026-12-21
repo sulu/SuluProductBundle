@@ -15,12 +15,10 @@ namespace Sulu\Product\Tests\Unit\Infrastructure\Sulu\Route;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Sulu\Content\Application\ContentAggregator\ContentAggregatorInterface;
 use Sulu\Content\Application\ContentLocalizationsResolver\ContentLocalizationsResolverInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Product\Domain\Model\Product;
 use Sulu\Product\Domain\Model\ProductDimensionContent;
-use Sulu\Product\Domain\Repository\ProductRepositoryInterface;
 use Sulu\Product\Domain\Value\VariantRoutingEnum;
 use Sulu\Product\Infrastructure\Sulu\Route\CurrentVariantProvider;
 use Sulu\Product\Infrastructure\Sulu\Route\ProductLocalizationsResolver;
@@ -103,11 +101,6 @@ class ProductLocalizationsResolverTest extends TestCase
         $requestStack = new RequestStack();
         $requestStack->push($request);
 
-        return new ProductLocalizationsResolver($routeLocalizationsResolver, new CurrentVariantProvider(
-            $requestStack,
-            $this->createStub(ProductRepositoryInterface::class),
-            $this->createStub(ContentAggregatorInterface::class),
-            $variantRouting,
-        ), $variantRouting);
+        return new ProductLocalizationsResolver($routeLocalizationsResolver, new CurrentVariantProvider($requestStack), $variantRouting);
     }
 }
