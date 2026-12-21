@@ -19,6 +19,12 @@ parameters:
     parallel:
         processTimeout: 300.0
     reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # createTaskListViewBuilder() declares $addable only as a comment until the next sulu/automation-bundle minor.
+        -
+            identifier: arguments.count
+            path: src/Infrastructure/Sulu/Admin/ProductAutomationAdmin.php
+            count: 1
     excludePaths:
         - %currentWorkingDirectory%/tests/Application/var/*
         - %currentWorkingDirectory%/tests/Application/Kernel.php

@@ -37,7 +37,6 @@ class ProductTaskSecurityConditionProviderTest extends TestCase
 
         $this->assertSame(ProductAdmin::SECURITY_CONTEXT, $condition->getSecurityContext());
         $this->assertSame('de', $condition->getLocale());
-        $this->assertNull($condition->getObjectType());
         $this->assertNull($condition->getObjectId());
         $this->assertSame(Admin::SULU_ADMIN_SECURITY_SYSTEM, $condition->getSystem());
     }

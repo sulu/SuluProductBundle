@@ -387,8 +387,7 @@ Types the project does not declare keep their generated field, label and layout.
 ## Automation
 
 With `sulu/automation-bundle` installed and enabled, products and variants get an "Automation" tab
-to publish or unpublish them at a planned time. It needs a `sulu/automation-bundle` release with
-the security condition providers and a `sulu/sulu` release with `ResourceTabViewBuilder::addRouterAttributesToFormRequest()`:
+to publish or unpublish them at a planned time. It needs `sulu/automation-bundle` 3.1.0 or later:
 
 ```bash
 composer require sulu/automation-bundle

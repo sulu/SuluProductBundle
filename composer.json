@@ -55,7 +55,7 @@
         "rector/rector": "^2.0",
         "shipmonk/composer-dependency-analyser": "^1.8",
         "spaze/phpstan-disallowed-calls": "^4.7",
-        "sulu/automation-bundle": "^3.0@dev",
+        "sulu/automation-bundle": "^3.1",
         "sulu/mcp-bundle": "^1.0.0",
         "symfony/ai-agent": "^0.14.1 || ^0.15 || ^1.0@beta",
         "symfony/ai-platform": "^0.14.1 || ^0.15 || ^1.0@beta",
@@ -89,8 +89,7 @@
         "bootstrap-test-environment": [
             "@php tests/Application/bin/console.php doctrine:database:drop --if-exists --force --env test_mcp_write",
             "@php tests/Application/bin/console.php doctrine:database:create --env test_mcp_write",
-            "@php tests/Application/bin/console.php doctrine:schema:update --force --complete --env test_mcp_write",
-            "@php tests/Application/bin/console.php doctrine:schema:update --force --env test_automation"
+            "@php tests/Application/bin/console.php doctrine:schema:update --force --complete --env test_mcp_write"
         ],
         "test": "@php vendor/bin/phpunit",
         "test-with-coverage": "@php vendor/bin/phpunit --coverage-php tests/reports/coverage.php --coverage-html tests/reports/html --log-junit tests/reports/junit.xml",

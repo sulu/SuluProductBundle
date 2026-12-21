@@ -15,6 +15,7 @@ namespace Sulu\Product\Tests\Functional\Integration;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
@@ -33,13 +34,17 @@ use Sulu\Product\Infrastructure\Symfony\HttpKernel\SuluProductBundle;
 use Task\TaskBundle\Handler\TaskHandlerFactory;
 
 /**
- * Boots the container with SuluAutomationBundle enabled, which the other tests do not.
+ * Runs in separate processes: a second kernel in the PHPUnit process would load the webspace cache class again.
  */
 #[CoversClass(SuluProductBundle::class)]
+#[RunTestsInSeparateProcesses]
 class ProductAutomationTest extends SuluTestCase
 {
     private EntityManagerInterface $entityManager;
 
+    /**
+     * @return array<string, mixed>
+     */
     protected static function getKernelConfiguration(): array
     {
         return ['environment' => 'test_automation'];
@@ -102,7 +107,10 @@ class ProductAutomationTest extends SuluTestCase
 
     private function checker(): TaskPermissionChecker
     {
-        return $this->getContainer()->get('sulu_automation.task_permission_checker');
+        $checker = $this->getContainer()->get('sulu_automation.task_permission_checker');
+        $this->assertInstanceOf(TaskPermissionChecker::class, $checker);
+
+        return $checker;
     }
 
     private function mask(string ...$permissionTypes): int
@@ -124,7 +132,7 @@ class ProductAutomationTest extends SuluTestCase
             ->setLocale('en')
             ->setEnabled(true);
 
-        $userRole = (new UserRole())->setRole($role)->setUser($user)->setLocale(\json_encode(['en']));
+        $userRole = (new UserRole())->setRole($role)->setUser($user)->setLocale(\json_encode(['en'], \JSON_THROW_ON_ERROR));
         $role->addUserRole($userRole);
         $user->addUserRole($userRole);
 

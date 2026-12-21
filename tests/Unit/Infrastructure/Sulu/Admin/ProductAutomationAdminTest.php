@@ -94,6 +94,8 @@ class ProductAutomationAdminTest extends TestCase
 
     /**
      * @param array<string, bool>|null $addable
+     *
+     * @param-out array<string, bool> $addable
      */
     private function configureViews(bool $withProductViews, ?array &$addable): ViewCollection
     {
@@ -103,9 +105,9 @@ class ProductAutomationAdminTest extends TestCase
 
             public function createTaskListViewBuilder(string $name, string $path, string $entityClass /* , bool $addable = true */): FormOverlayListViewBuilderInterface
             {
-                $this->flags[$entityClass] = \func_get_arg(3);
+                $this->flags[$entityClass] = true === \func_get_arg(3);
 
-                return parent::createTaskListViewBuilder(...\func_get_args());
+                return parent::createTaskListViewBuilder($name, $path, $entityClass);
             }
         };
 

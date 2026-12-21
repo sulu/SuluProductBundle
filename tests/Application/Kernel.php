@@ -40,7 +40,8 @@ class Kernel extends SuluTestKernel
             $bundles[] = new SuluMcpBundle();
         }
 
-        if ('automation' === $this->config) {
+        // The bootstrap builds the schema in mcp_write, so it needs the automation tables too.
+        if ('automation' === $this->config || 'mcp_write' === $this->config) {
             $bundles[] = new TaskBundle();
             $bundles[] = new SuluAutomationBundle();
         }

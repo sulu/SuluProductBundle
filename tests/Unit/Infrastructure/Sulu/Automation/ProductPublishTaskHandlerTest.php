@@ -80,7 +80,7 @@ class ProductPublishTaskHandlerTest extends TestCase
                 && ['uuid' => 'product-uuid'] === $message->getIdentifier()
                 && 'en' === $message->getLocale()
                 && WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH === $message->getTransitionName()),
-            Argument::that(static fn ($stamps): bool => 1 === \count($stamps) && $stamps[0] instanceof EnableFlushStamp),
+            Argument::that(static fn (array $stamps): bool => 1 === \count($stamps) && $stamps[0] instanceof EnableFlushStamp),
         )->shouldBeCalledOnce()->willReturn(new Envelope(new \stdClass()));
 
         $this->handler->handle(['id' => 'product-uuid', 'locale' => 'en']);
