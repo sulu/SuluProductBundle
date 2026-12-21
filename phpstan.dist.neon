@@ -30,7 +30,7 @@ parameters:
             method: 'Symfony\Component\DependencyInjection\Loader\Configurator\Traits\AutowireTrait::autowire()'
             message: 'do not autowire services in the bundle, pass every argument explicitly'
     symfony:
-        containerXmlPath: %currentWorkingDirectory%/tests/Application/var/cache/admin/test/default/Sulu_Product_Tests_Application_KernelTestDebugContainer.xml
+        containerXmlPath: %currentWorkingDirectory%/tests/Application/var/cache/admin/test/Sulu_Product_Tests_Application_KernelTestDebugContainer.xml
         consoleApplicationLoader: tests/phpstan/console-application.php
         constantHassers: false
     doctrine:

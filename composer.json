@@ -34,6 +34,7 @@
         "doctrine/orm": "3.7.x-dev",
         "mcp/sdk": "<0.8.1 || >=0.10",
         "sulu/mcp-bundle": "<1.0.0 || >=2.0",
+        "sulu/sulu": "<3.1.0-stable",
         "symfony/ai-agent": "<0.14.1 || >=2.0"
     },
     "require-dev": {
