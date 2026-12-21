@@ -30,7 +30,7 @@ return RectorConfig::configure()
     ->withPHPStanConfigs([
         __DIR__ . '/phpstan.dist.neon',
     ])
-    ->withSymfonyContainerXml(__DIR__ . '/tests/Application/var/cache/admin/test/default/Sulu_Product_Tests_Application_KernelTestDebugContainer.xml')
+    ->withSymfonyContainerXml(__DIR__ . '/tests/Application/var/cache/admin/test/Sulu_Product_Tests_Application_KernelTestDebugContainer.xml')
     ->withSets([
         PHPUnitSetList::ANNOTATIONS_TO_ATTRIBUTES,
     ])

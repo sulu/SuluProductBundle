@@ -410,7 +410,7 @@ class ProductAdminTest extends TestCase
         $this->assertSame(['action' => 'draft'], $entries['save_draft']->getOptions()['options']);
         $this->assertSame('sulu_content.request_for_publish', $entries['request_for_publish']->getType());
         $this->assertSame('sulu_admin.publish', $entries['publish']->getType());
-        $this->assertSame('sulu_content.workflow_transition_request.bypass_review_publish', $entries['bypass_review_publish']->getOptions()['label']);
+        $this->assertSame('sulu_admin.publish', $entries['bypass_review_publish']->getType());
     }
 
     public function testVariantFormsHideThePublishEntriesWithoutLivePermission(): void
