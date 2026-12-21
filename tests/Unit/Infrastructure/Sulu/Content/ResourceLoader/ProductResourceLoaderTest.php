@@ -49,7 +49,13 @@ class ProductResourceLoaderTest extends TestCase
         $this->productRepository->findBy(
             ['uuids' => ['1', '3'], 'locale' => 'en', 'stage' => DimensionContentInterface::STAGE_LIVE],
             [],
-            [ProductRepositoryInterface::GROUP_SELECT_PRODUCT_WEBSITE => true]
+            [
+                ProductRepositoryInterface::GROUP_SELECT_PRODUCT_WEBSITE => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_ATTRIBUTES => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_ASSOCIATIONS => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_ADDITIONAL_WEBSPACES => true,
+                ProductRepositoryInterface::SELECT_PRODUCT_FAMILY_TRANSLATIONS => true,
+            ],
         )->willReturn([$product1, $product2])->shouldBeCalled();
 
         $result = $this->loader->load(['1', '3'], 'en');
