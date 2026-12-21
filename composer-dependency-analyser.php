@@ -33,6 +33,37 @@ $config->ignoreErrorsOnPackageAndPaths(
     [ErrorType::DEV_DEPENDENCY_IN_PROD],
 );
 
+// Optional require-dev sulu/automation-bundle, used only by the automation classes. The bundle registers them
+// behind ContainerBuilder::willBeAvailable(), so the package never has to be installed.
+$config->ignoreErrorsOnPackageAndPaths(
+    'sulu/automation-bundle',
+    [
+        __DIR__ . '/src/Infrastructure/Sulu/Automation',
+        __DIR__ . '/src/Infrastructure/Sulu/Admin/ProductAutomationAdmin.php',
+        __DIR__ . '/src/Infrastructure/Symfony/HttpKernel/SuluProductBundle.php',
+    ],
+    [ErrorType::DEV_DEPENDENCY_IN_PROD],
+);
+
+// The handlers implement configureOptionsResolver() of the automation bundle, which does not require symfony/options-resolver itself.
+$config->ignoreErrorsOnPackageAndPaths(
+    'symfony/options-resolver',
+    [
+        __DIR__ . '/src/Infrastructure/Sulu/Automation',
+        __DIR__ . '/tests/Unit/Infrastructure/Sulu/Automation',
+    ],
+    [ErrorType::SHADOW_DEPENDENCY],
+);
+
+// The test kernel boots the task bundle that the automation bundle pulls in.
+$config->ignoreErrorsOnPackageAndPaths(
+    'php-task/task-bundle',
+    [
+        __DIR__ . '/tests/Application/Kernel.php',
+    ],
+    [ErrorType::SHADOW_DEPENDENCY],
+);
+
 // Optional require-dev mcp/sdk, used only by the MCP classes.
 $config->ignoreErrorsOnPackageAndPaths(
     'mcp/sdk',
