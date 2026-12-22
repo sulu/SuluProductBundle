@@ -55,6 +55,41 @@
         </join>
     </joins>
 
+    <joins name="variant">
+        <join>
+            <entity-name>variant</entity-name>
+            <field-name>Sulu\Product\Domain\Model\ProductInterface.variants</field-name>
+            <method>LEFT</method>
+        </join>
+    </joins>
+
+    <joins name="variantDimensionContent" ref="variant">
+        <join>
+            <entity-name>variantDimensionContent</entity-name>
+            <field-name>variant.dimensionContents</field-name>
+            <method>LEFT</method>
+            <condition>variantDimensionContent.locale = :locale AND variantDimensionContent.stage = 'draft' AND variantDimensionContent.version = 0</condition>
+        </join>
+    </joins>
+
+    <joins name="variantUnlocalizedDimensionContent" ref="variant">
+        <join>
+            <entity-name>variantUnlocalizedDimensionContent</entity-name>
+            <field-name>variant.dimensionContents</field-name>
+            <method>LEFT</method>
+            <condition>variantUnlocalizedDimensionContent.locale IS NULL AND variantUnlocalizedDimensionContent.stage = 'draft' AND variantUnlocalizedDimensionContent.version = 0</condition>
+        </join>
+    </joins>
+
+    <joins name="variantGhostDimensionContent" ref="variantUnlocalizedDimensionContent">
+        <join>
+            <entity-name>variantGhostDimensionContent</entity-name>
+            <field-name>variant.dimensionContents</field-name>
+            <method>LEFT</method>
+            <condition>variantGhostDimensionContent.locale = variantUnlocalizedDimensionContent.ghostLocale AND variantGhostDimensionContent.stage = 'draft' AND variantGhostDimensionContent.version = 0</condition>
+        </join>
+    </joins>
+
     <joins name="route" ref="dimensionContent">
         <join>
             <entity-name>route</entity-name>
@@ -109,11 +144,36 @@
             <transformer type="title"/>
         </case-property>
 
-        <property name="code" translation="sulu_product.code" visibility="yes">
+        <!-- has to stay searchable: with "variantCode" as the only plain search field, the list builder
+             inner joins the variants and the search drops every product without one -->
+        <property name="code" translation="sulu_product.code" visibility="yes" searchability="yes">
             <field-name>code</field-name>
             <entity-name>unlocalizedDimensionContent</entity-name>
             <joins ref="unlocalizedDimensionContent"/>
         </property>
+
+        <!-- search only: as columns they would list a product once per variant -->
+        <property name="variantCode" translation="sulu_product.code" visibility="never" searchability="yes" sortable="false">
+            <field-name>code</field-name>
+            <entity-name>variantUnlocalizedDimensionContent</entity-name>
+            <joins ref="variantUnlocalizedDimensionContent"/>
+        </property>
+
+        <case-property name="variantName" translation="sulu_admin.name" visibility="never" searchability="yes" sortable="false">
+            <field>
+                <field-name>title</field-name>
+                <entity-name>variantDimensionContent</entity-name>
+
+                <joins ref="variantDimensionContent"/>
+            </field>
+
+            <field>
+                <field-name>title</field-name>
+                <entity-name>variantGhostDimensionContent</entity-name>
+
+                <joins ref="variantGhostDimensionContent"/>
+            </field>
+        </case-property>
 
         <property name="status" translation="sulu_product.status" visibility="yes">
             <field-name>status</field-name>
