@@ -1942,6 +1942,133 @@ class ProductControllerTest extends SuluTestCase
         }
     }
 
+    public function testListSearchFindsAProductByTheCodeOfAVariant(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $otherParentId = $this->createProduct($familyId, 'Other Parent', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $plainId = $this->createProduct($familyId, 'Plain');
+        $this->createVariant($parentId, 'ABC-1');
+        $this->createVariant($parentId, 'ABC-2');
+        $this->createVariant($otherParentId, 'XYZ-1');
+
+        $this->assertSearch([$parentId], 'abc-1');
+        // several matching variants list their product once
+        $this->assertSearch([$parentId], 'ABC');
+        // the product has no content in this locale
+        $this->assertSearch([$parentId], 'ABC-1', ['locale' => 'de']);
+        // a product without variants is still found by its name
+        $this->assertSearch([$plainId], 'Plain');
+        $this->assertSearch([], 'unknown');
+    }
+
+    public function testListSearchFindsAProductByTheNameOfAVariant(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $plainId = $this->createProduct($familyId, 'Plain');
+        $variantId = $this->createVariant($parentId, 'ABC-1', 'Red cable');
+        $this->createVariant($parentId, 'ABC-2', 'Blue cable');
+
+        $this->assertSearch([$parentId], 'red cable');
+        $this->assertSearch([$parentId], 'cable');
+        // without a translation the variant is found by the name of its ghost locale
+        $this->assertSearch([$parentId], 'Red cable', ['locale' => 'de']);
+        $this->assertSearch([$plainId], 'Plain');
+
+        $this->client->request(
+            'PUT',
+            '/admin/api/products/' . $parentId . '/variants/' . $variantId . '.json?locale=de',
+            [],
+            [],
+            [],
+            \json_encode(['title' => 'Rotes Kabel', 'code' => 'ABC-1']) ?: null,
+        );
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        $this->assertSearch([$parentId], 'Rotes Kabel', ['locale' => 'de']);
+        $this->assertSearch([], 'Red cable', ['locale' => 'de']);
+        $this->assertSearch([], 'Rotes Kabel');
+    }
+
+    public function testListSearchFindsAProductByItsCode(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $id = $this->createProduct($familyId, 'Plain');
+        $this->createProduct($familyId, 'Other');
+        $this->client->request(
+            'PUT',
+            '/admin/api/products/' . $id . '.json?locale=en',
+            [],
+            [],
+            [],
+            \json_encode(['title' => 'Plain', 'url' => '/plain', 'code' => 'CODE-1']) ?: null,
+        );
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        $this->assertSearch([$id], 'CODE-1');
+    }
+
+    public function testListWithoutRequestedFieldsListsAProductWithVariantsOnce(): void
+    {
+        self::purgeDatabase();
+        $familyId = $this->createProductFamily();
+        $parentId = $this->createProduct($familyId, 'Parent', ProductInterface::TYPE_PRODUCT_WITH_VARIANTS);
+        $this->createVariant($parentId, 'ABC-1');
+        $this->createVariant($parentId, 'ABC-2');
+
+        $this->assertSame([$parentId], $this->listIds([]));
+    }
+
+    private function createVariant(string $parentId, string $code, string $title = 'Variant'): string
+    {
+        $this->client->request(
+            'POST',
+            '/admin/api/products/' . $parentId . '/variants.json?locale=en',
+            [],
+            [],
+            [],
+            \json_encode(['title' => $title, 'code' => $code]) ?: null,
+        );
+        $this->assertHttpStatusCode(201, $this->client->getResponse());
+
+        /** @var array{id: string} $data */
+        $data = \json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        return $data['id'];
+    }
+
+    /**
+     * Searches with the fields of the admin list and without any.
+     *
+     * @param list<string> $expectedIds
+     * @param array<string, string> $query
+     */
+    private function assertSearch(array $expectedIds, string $search, array $query = []): void
+    {
+        foreach (['id,name,code,status', null] as $fields) {
+            $this->client->request('GET', '/admin/api/products.json', \array_filter([
+                'excludeVariants' => 'true',
+                'locale' => 'en',
+                'sortBy' => 'status',
+                'sortOrder' => 'desc',
+                'limit' => '100',
+                'search' => $search,
+                'fields' => $fields,
+                ...$query,
+            ]));
+            $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+            /** @var array{total: int, _embedded: array{products: list<array{id: string}>}} $data */
+            $data = \json_decode((string) $this->client->getResponse()->getContent(), true);
+            $this->assertSame($expectedIds, \array_column($data['_embedded']['products'], 'id'), 'fields: ' . $fields);
+            $this->assertSame(\count($expectedIds), $data['total'], 'fields: ' . $fields);
+        }
+    }
+
     /**
      * @param array<string, string> $filter
      *
