@@ -42,6 +42,8 @@ class ProductRouteFormMetadataVisitor implements FormMetadataVisitorInterface, T
 
     private const SEARCH_FIELD_ROLE = 'url';
 
+    private const RESOURCE_KEY_PARAM = 'resource_key';
+
     /**
      * @param array<string, scalar|null> $params
      */
@@ -68,6 +70,8 @@ class ProductRouteFormMetadataVisitor implements FormMetadataVisitorInterface, T
         if (ProductInterface::FORM_KEY_VARIANT === $formMetadata->getKey()) {
             if ($this->variantRouting->ownsRoute(ProductInterface::TYPE_VARIANT)) {
                 $routeField->setRequired(true);
+                // the variant form has its own resource key, its route belongs to the products resource
+                $this->setParam($routeField, self::RESOURCE_KEY_PARAM, ProductInterface::RESOURCE_KEY);
 
                 return;
             }
@@ -111,12 +115,17 @@ class ProductRouteFormMetadataVisitor implements FormMetadataVisitorInterface, T
         $routeField->setType($this->type);
 
         foreach ($this->params as $name => $value) {
-            $option = new OptionMetadata();
-            $option->setName($name);
-            $option->setValue(\is_float($value) ? (string) $value : $value);
-
-            $routeField->addOption($option);
+            $this->setParam($routeField, $name, \is_float($value) ? (string) $value : $value);
         }
+    }
+
+    private function setParam(FieldMetadata $routeField, string $name, string|int|bool|null $value): void
+    {
+        $option = new OptionMetadata();
+        $option->setName($name);
+        $option->setValue($value);
+
+        $routeField->addOption($option);
     }
 
     /**

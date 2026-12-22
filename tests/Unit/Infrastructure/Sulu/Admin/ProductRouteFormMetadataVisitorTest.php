@@ -123,6 +123,21 @@ class ProductRouteFormMetadataVisitorTest extends TestCase
         self::assertTrue($routeField->isRequired());
     }
 
+    public function testPointsTheRouteOfTheVariantOverlayToTheProductsResource(): void
+    {
+        $routeField = new FieldMetadata('url');
+        $routeField->setType('route');
+
+        $form = new FormMetadata();
+        $form->setKey('product_variant');
+        $form->addItem($routeField);
+
+        $visitor = new ProductRouteFormMetadataVisitor('route', [], VariantRoutingEnum::PER_VARIANT);
+        $visitor->visitFormMetadata($form, 'en', []);
+
+        self::assertSame('products', ($routeField->getOptions()['resource_key'] ?? null)?->getValue());
+    }
+
     public function testDoesNotRequireTheRouteOnTheDetailsForm(): void
     {
         $routeField = new FieldMetadata('url');
