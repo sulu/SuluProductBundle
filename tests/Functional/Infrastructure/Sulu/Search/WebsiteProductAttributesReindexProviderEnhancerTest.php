@@ -260,12 +260,35 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends SuluTestCase
         $this->assertContains('Colours: Red', $document['content']);
     }
 
-    public function testARangeIsOnlySearchable(): void
+    public function testAFilterableRangeAddsItsBoundsToTheFilterField(): void
     {
         self::purgeDatabase();
 
         $temperatureId = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE, false, [], ['unit' => 'CELSIUS']);
-        $lengthId = $this->createAttribute('length', 'Length', AttributeInterface::TYPE_NUMBER_RANGE, false);
+        $lengthId = $this->createAttribute('length', 'Length', AttributeInterface::TYPE_NUMBER_RANGE, false, [], ['min' => 0, 'max' => 100]);
+        $familyId = $this->createProductFamily([$temperatureId => [], $lengthId => []]);
+        $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
+        $this->putAttributes($productId, [$temperatureId => ['from' => -20, 'to' => 60], $lengthId => ['from' => 1.5]]);
+        $this->publish($productId);
+
+        /** @var EngineInterface $engine */
+        $engine = self::getContainer()->get('cmsig_seal.engine.default');
+
+        $document = $engine->getDocument('website', 'products__' . $productId . '__en');
+        $product = $document['product'];
+        $this->assertIsArray($product);
+        $this->assertEquals(['temperature' => [-20.0, 60.0], 'length' => [1.5, 100.0]], $product['attributes_numeric_values']);
+        $this->assertIsArray($document['content']);
+        $this->assertContains('Temperature: -20 – 60 °C', $document['content']);
+        $this->assertContains('Length: ≥ 1.5', $document['content'], 'The content keeps the open side.');
+    }
+
+    public function testANonFilterableRangeIsOnlySearchable(): void
+    {
+        self::purgeDatabase();
+
+        $temperatureId = $this->createAttribute('temperature', 'Temperature', AttributeInterface::TYPE_NUMBER_RANGE, false, [], ['unit' => 'CELSIUS'], false);
+        $lengthId = $this->createAttribute('length', 'Length', AttributeInterface::TYPE_NUMBER_RANGE, false, [], [], false);
         $familyId = $this->createProductFamily([$temperatureId => [], $lengthId => []]);
         $productId = $this->createProduct($familyId, 'Cable', ProductInterface::TYPE_PRODUCT);
         $this->putAttributes($productId, [$temperatureId => ['from' => -20, 'to' => 60], $lengthId => ['from' => 1.5]]);

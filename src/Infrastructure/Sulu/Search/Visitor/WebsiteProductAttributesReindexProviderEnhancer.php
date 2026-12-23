@@ -42,6 +42,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *     labels: array<string, string>,
  *     defaultLocale: string|null,
  *     unit: string|null,
+ *     min: float|null,
+ *     max: float|null,
  *     options: array<string, array<string, string>>,
  * }
  *
@@ -54,6 +56,13 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
     public const PRODUCT_FAMILY_KEY_FIELD = 'productFamilyKey';
     public const TEXT_VALUES_FIELD = 'attributes_text_values';
     public const NUMERIC_VALUES_FIELD = 'attributes_numeric_values';
+
+    /**
+     * Stored for the open side of a range whose attribute has no min or max. The 32-bit integer
+     * limits, because a float holds them exactly, unlike PHP_INT_MAX.
+     */
+    public const RANGE_OPEN_MIN = -2147483648.0;
+    public const RANGE_OPEN_MAX = 2147483647.0;
 
     private const UNLOCALIZED = '';
 
@@ -143,7 +152,12 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                     }
                     break;
                 case AttributeInterface::TYPE_NUMBER_RANGE:
-                    $display = $this->formatRange($rows['from']['number'] ?? null, $rows['to']['number'] ?? null, $attribute['unit']);
+                    $from = $rows['from']['number'] ?? null;
+                    $to = $rows['to']['number'] ?? null;
+                    if ($filterable && (null !== $from || null !== $to)) {
+                        $numericValues[self::numericField($key)] = $this->rangeBounds($from ?? $attribute['min'], $to ?? $attribute['max']);
+                    }
+                    $display = $this->formatRange($from, $to, $attribute['unit']);
                     break;
                 case AttributeInterface::TYPE_DATE:
                     if (null !== $valueRow['number']) {
@@ -217,6 +231,18 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
         $display = \rtrim(\rtrim(\number_format($number, 10, '.', ''), '0'), '.');
 
         return null !== $unit ? $display . ' ' . $unit : $display;
+    }
+
+    /**
+     * Both bounds in one multi-valued field: `field <= x AND field >= x` then matches a range
+     * containing x, and `field <= b AND field >= a` one overlapping a to b. An open side takes the
+     * attribute's min or max, without one RANGE_OPEN_MIN or RANGE_OPEN_MAX.
+     *
+     * @return array{float, float}
+     */
+    private function rangeBounds(?float $from, ?float $to): array
+    {
+        return [$from ?? self::RANGE_OPEN_MIN, $to ?? self::RANGE_OPEN_MAX];
     }
 
     /**
@@ -373,6 +399,8 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
         $this->attributeDefinitions = [];
         foreach ($attributeRows as $row) {
             $unitKey = $row['config']['unit'] ?? null;
+            $min = $row['config']['min'] ?? null;
+            $max = $row['config']['max'] ?? null;
             $this->attributeDefinitions[$row['uuid']] = [
                 'key' => $row['key'],
                 'type' => $row['type'],
@@ -380,6 +408,8 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
                 'labels' => $labels[$row['uuid']] ?? [],
                 'defaultLocale' => $row['defaultLocale'],
                 'unit' => \is_string($unitKey) ? $this->measurementRegistry->findUnit($unitKey)?->getSymbol() : null,
+                'min' => \is_numeric($min) ? (float) $min : null,
+                'max' => \is_numeric($max) ? (float) $max : null,
                 'options' => $options[$row['uuid']] ?? [],
             ];
         }

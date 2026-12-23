@@ -29,6 +29,7 @@ final class AttributeMapper implements AttributeMapperInterface
     /** Free text has no discrete values to filter by. */
     private const FILTERABLE_TYPES = [
         AttributeInterface::TYPE_NUMBER,
+        AttributeInterface::TYPE_NUMBER_RANGE,
         AttributeInterface::TYPE_DATE,
         AttributeInterface::TYPE_OPTION_SINGLE,
         AttributeInterface::TYPE_OPTION_MULTI,
