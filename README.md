@@ -301,8 +301,14 @@ its label and only when true, so a search for it does not find the products answ
 
 A number range stores its bounds as two values of one field, so two conditions on the same field
 select by range: `field <= x` and `field >= x` find the ranges containing `x`, `field <= b` and
-`field >= a` those overlapping `a` to `b`. An open side is stored as the attribute's Min or Max;
-without one only the closed bound is stored, and a containment filter misses that product.
+`field >= a` those overlapping `a` to `b`. An open side is stored as the attribute's Min or Max,
+without one as `-2147483648` or `2147483647` (the 32-bit integer limits), so a value beyond these
+limits is not found in an open range.
+
+**Facets on a number range include these stored limits.** Once a product has an open side and the
+attribute has no Min or Max for it, `Facet::minMax()` returns `-2147483648` or `2147483647` as the
+minimum or maximum, and `Facet::count()` lists it as a value. Set Min and Max on an attribute whose
+facet feeds a slider or a value list, or leave the two limits out when rendering the facet.
 
 The product family name, external identifier, short description and details image are indexed
 without this option: the first three as `content`, the image where neither the template nor the

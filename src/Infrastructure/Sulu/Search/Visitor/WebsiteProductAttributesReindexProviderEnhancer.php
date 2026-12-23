@@ -57,6 +57,13 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
     public const TEXT_VALUES_FIELD = 'attributes_text_values';
     public const NUMERIC_VALUES_FIELD = 'attributes_numeric_values';
 
+    /**
+     * Stored for the open side of a range whose attribute has no min or max. The 32-bit integer
+     * limits, because a float holds them exactly, unlike PHP_INT_MAX.
+     */
+    public const RANGE_OPEN_MIN = -2147483648.0;
+    public const RANGE_OPEN_MAX = 2147483647.0;
+
     private const UNLOCALIZED = '';
 
     private const EMPTY_ROW = ['optionKey' => null, 'number' => null, 'text' => null, 'mode' => null];
@@ -229,13 +236,13 @@ final class WebsiteProductAttributesReindexProviderEnhancer implements WebsitePr
     /**
      * Both bounds in one multi-valued field: `field <= x AND field >= x` then matches a range
      * containing x, and `field <= b AND field >= a` one overlapping a to b. An open side takes the
-     * attribute's min or max; without one only the closed bound is stored.
+     * attribute's min or max, without one RANGE_OPEN_MIN or RANGE_OPEN_MAX.
      *
-     * @return list<float>
+     * @return array{float, float}
      */
     private function rangeBounds(?float $from, ?float $to): array
     {
-        return \array_values(\array_filter([$from, $to], static fn (?float $bound) => null !== $bound));
+        return [$from ?? self::RANGE_OPEN_MIN, $to ?? self::RANGE_OPEN_MAX];
     }
 
     /**

@@ -96,9 +96,10 @@ class WebsiteProductAttributesReindexProviderEnhancerTest extends TestCase
         yield 'both bounds' => [-20.0, 60.0, ['min' => -50, 'max' => 150], [-20.0, 60.0]];
         yield 'from only takes the max' => [5.0, null, ['min' => -50, 'max' => 150], [5.0, 150.0]];
         yield 'to only takes the min' => [null, 7.5, ['min' => '-50', 'max' => 150], [-50.0, 7.5]];
-        yield 'from only without a max' => [5.0, null, [], [5.0]];
-        yield 'to only without a min' => [null, 7.5, [], [7.5]];
+        yield 'from only without a max' => [5.0, null, ['min' => -50], [5.0, 2147483647.0]];
+        yield 'to only without a min' => [null, 7.5, ['max' => 150], [-2147483648.0, 7.5]];
         yield 'no bound' => [null, null, ['min' => -50, 'max' => 150], null];
+        yield 'no bound and no limits' => [null, null, [], null];
     }
 
     /**
