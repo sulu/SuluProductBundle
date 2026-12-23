@@ -262,6 +262,40 @@ class ProductVariantReviewTest extends SuluTestCase
         $this->assertSame('review_draft', $this->getFirstListItem($this->variantsUrl() . '&fields=name', 'product_variants')['workflowPlace']);
     }
 
+    public function testTheListFiltersByRequestedForPublish(): void
+    {
+        $this->send('POST', $this->variantsUrl(), $this->variantData('Not requested'));
+        $this->assertSame([], $this->listRequestedForPublishIds());
+
+        $this->send('PUT', $this->variantUrl('request_for_review'), $this->variantData('Variant'), self::EDITOR);
+        $this->submitRequest(self::EDITOR);
+        $this->assertSame([$this->variantId], $this->listRequestedForPublishIds());
+
+        $this->publishVariant();
+        $this->assertSame([], $this->listRequestedForPublishIds());
+    }
+
+    public function testTheListFiltersByRequestedForPublishWithAPublishedVariant(): void
+    {
+        $this->send('POST', $this->variantsUrl(), $this->variantData('Not requested'));
+        $this->publishVariant();
+        $this->requestDraftReview();
+
+        $this->assertSame([$this->variantId], $this->listRequestedForPublishIds());
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function listRequestedForPublishIds(): array
+    {
+        $embedded = $this->send('GET', $this->variantsUrl() . '&filter[publishedState]=review,review_draft')['_embedded'];
+        $this->assertIsArray($embedded);
+        $this->assertIsArray($embedded['product_variants']);
+
+        return \array_column($embedded['product_variants'], 'id');
+    }
+
     private function publishVariant(): void
     {
         $this->send('POST', $this->variantUrl('publish'));

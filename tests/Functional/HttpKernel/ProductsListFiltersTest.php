@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sulu\Product\Tests\Functional\HttpKernel;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use Sulu\Bundle\AdminBundle\Metadata\ListMetadata\ListMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\ListMetadata\ListMetadataProvider;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
@@ -87,9 +88,11 @@ class ProductsListFiltersTest extends SuluTestCase
         );
     }
 
-    public function testPublishedStateIsFilterable(): void
+    #[TestWith(['products'])]
+    #[TestWith(['product_variants'])]
+    public function testPublishedStateIsFilterable(string $listKey): void
     {
-        $field = $this->listMetadata()->getField('publishedState');
+        $field = $this->listMetadata($listKey)->getField('publishedState');
 
         $this->assertSame('select', $field->getFilterType());
         $this->assertSame(
@@ -98,6 +101,7 @@ class ProductsListFiltersTest extends SuluTestCase
                     'published' => 'sulu_content.state_published',
                     'unpublished' => 'sulu_content.state_not_published',
                     'draft' => 'sulu_admin.draft',
+                    'review,review_draft' => 'sulu_content.workflow_transition_request.timeline_requested',
                 ],
             ],
             $field->getFilterTypeParameters(),
