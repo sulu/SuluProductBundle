@@ -1920,6 +1920,50 @@ class ProductControllerTest extends SuluTestCase
         $this->assertSame([$plainInA], $this->listIds(['publishedState' => 'published']));
     }
 
+    public function testListFiltersByRequestedForPublish(): void
+    {
+        self::purgeDatabase();
+
+        $familyId = $this->createProductFamily();
+        $id = $this->createProduct($familyId, 'Requested');
+        $this->createProduct($familyId, 'Not Requested');
+        $filter = ['publishedState' => 'review,review_draft'];
+
+        $this->assertSame([], $this->listIds($filter));
+
+        $this->requestForPublish($id, 'request_for_review');
+        $this->assertSame([$id], $this->listIds($filter));
+
+        $this->client->request('POST', '/admin/api/products/' . $id . '.json?locale=en&action=publish');
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $this->assertSame([], $this->listIds($filter));
+
+        $this->client->jsonRequest('PUT', '/admin/api/products/' . $id . '.json?locale=en&action=draft', [
+            'title' => 'Requested Again',
+            'productFamily' => $familyId,
+        ]);
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        $this->requestForPublish($id, 'request_for_review_draft');
+        $this->assertSame([$id], $this->listIds($filter));
+    }
+
+    private function requestForPublish(string $id, string $action): void
+    {
+        $this->client->request('POST', '/admin/api/products/' . $id . '.json?locale=en&action=' . $action);
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+
+        /** @var array{activeWorkflowTransitionRequest: array{id: string}} $data */
+        $data = \json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        $this->client->jsonRequest(
+            'POST',
+            '/admin/api/workflow-transition-requests/' . $data['activeWorkflowTransitionRequest']['id'] . '.json?action=submit',
+            ['message' => 'Please check'],
+        );
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+    }
+
     public function testListShowsTheProductFamilyName(): void
     {
         self::purgeDatabase();
